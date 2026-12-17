@@ -1,12 +1,35 @@
 // Edits the public profile fields stored at /profile.
 import { useEffect, useRef, useState } from 'react';
-import { readPath, writePath } from '../shared/db.js';
+import { pushItem, readPath, removePath, writePath } from '../shared/db.js';
 import TextField from './components/TextField.jsx';
 import TextArea from './components/TextArea.jsx';
 import Toggle from './components/Toggle.jsx';
 import Toast from './components/Toast.jsx';
+import ImagePicker from './components/ImagePicker.jsx';
+import Modal from './components/Modal.jsx';
+import ConfirmDialog from './components/ConfirmDialog.jsx';
+import CustomIconPicker from './components/CustomIconPicker.jsx';
+import LinkIcon from './components/LinkIcon.jsx';
 
 const emptyProfile = { name: '', headline: '', tagline: '', about: '', location: '', email: '', phone: '', openToWork: '', openToWorkEnabled: false };
+const linkTypes = ['GitHub', 'LinkedIn', 'X (Twitter)', 'Instagram', 'YouTube', 'LeetCode', 'Kaggle', 'HackerRank', 'Medium', 'Telegram', 'WhatsApp', 'Email', 'Website', 'Other'];
+const linkMarks = { GitHub: 'GH', LinkedIn: 'in', 'X (Twitter)': '𝕏', Instagram: '◎', YouTube: '▶', LeetCode: 'LC', Kaggle: 'K', HackerRank: 'H', Medium: 'M', Telegram: '➤', WhatsApp: '☎', Email: '@', Website: '↗', Other: '↗' };
+function inferLinkType(url) {
+  let host = '';
+  try { host = new URL(url).hostname.toLowerCase().replace(/^www\./, ''); } catch { return null; }
+  if (host === 'github.com') return 'GitHub';
+  if (host === 'linkedin.com') return 'LinkedIn';
+  if (host === 'x.com' || host === 'twitter.com') return 'X (Twitter)';
+  if (host === 'instagram.com') return 'Instagram';
+  if (host === 'youtube.com' || host === 'youtu.be') return 'YouTube';
+  if (host === 'leetcode.com') return 'LeetCode';
+  if (host === 'kaggle.com') return 'Kaggle';
+  if (host === 'hackerrank.com') return 'HackerRank';
+  if (host === 'medium.com') return 'Medium';
+  if (host === 't.me' || host === 'telegram.me') return 'Telegram';
+  if (host === 'wa.me' || host === 'whatsapp.com') return 'WhatsApp';
+  return null;
+}
 function normalizeProfile(value) { return { ...emptyProfile, ...(value || {}) }; }
 
 export default function AboutPage() {
@@ -16,6 +39,13 @@ export default function AboutPage() {
   const [saving, setSaving] = useState(false);
   const [errors, setErrors] = useState({});
   const [toast, setToast] = useState(null);
+  const [photoThumb, setPhotoThumb] = useState('');
+  const [photoFull, setPhotoFull] = useState('');
+  const [heroCutout, setHeroCutout] = useState('');
+  const [links, setLinks] = useState([]);
+  const [linkModal, setLinkModal] = useState(null);
+  const [linkDraft, setLinkDraft] = useState({ type: 'GitHub', label: '', url: '', published: true, order: 0 });
+  const [deleteLink, setDeleteLink] = useState(null);
   const previousHash = useRef(window.location.hash);
   const restoringHash = useRef(false);
   const dirty = JSON.stringify(profile) !== JSON.stringify(savedProfile);
@@ -23,12 +53,20 @@ export default function AboutPage() {
 
   useEffect(() => {
     let active = true;
-    readPath('profile').then(result => {
+    Promise.all([readPath('profile'), readPath('profile/photoThumb'), readPath('media/profilePhoto'), readPath('media/heroCutout'), readPath('links')]).then(([result, photoResult, fullPhotoResult, heroResult, linksResult]) => {
       if (!active) return;
       if (result.error) setToast({ type: 'error', message: result.error });
+      if (photoResult.error) setToast({ type: 'error', message: photoResult.error });
+      if (fullPhotoResult.error) setToast({ type: 'error', message: fullPhotoResult.error });
+      if (heroResult.error) setToast({ type: 'error', message: heroResult.error });
+      if (linksResult.error) setToast({ type: 'error', message: linksResult.error });
       const loaded = normalizeProfile(result.data);
       setProfile(loaded);
       setSavedProfile(loaded);
+      setPhotoThumb(photoResult.data || '');
+      setPhotoFull(fullPhotoResult.data || '');
+      setHeroCutout(heroResult.data || '');
+      setLinks(Object.entries(linksResult.data || {}).map(([id, item]) => ({ ...item, id })).sort((a, b) => (a.order || 0) - (b.order || 0)));
       setLoading(false);
     });
     return () => { active = false; };
@@ -77,6 +115,64 @@ export default function AboutPage() {
     setSaving(false);
   }
 
+  async function savePhoto(image) {
+    const result = image
+      ? await Promise.all([writePath('profile/photoThumb', image.thumbnail), writePath('media/profilePhoto', image.preview)])
+      : await Promise.all([removePath('profile/photoThumb'), removePath('media/profilePhoto')]);
+    const failed = result.find(item => item.error);
+    if (failed) setToast({ type: 'error', message: failed.error });
+    else { setPhotoThumb(image?.thumbnail || ''); setPhotoFull(image?.preview || ''); setToast({ type: 'success', message: image ? 'Profile photo saved.' : 'Profile photo removed.' }); }
+  }
+  async function saveHeroCutout(image) {
+    const result = image ? await writePath('media/heroCutout', image.preview) : await removePath('media/heroCutout');
+    if (result.error) setToast({ type: 'error', message: result.error });
+    else { setHeroCutout(image?.preview || ''); setToast({ type: 'success', message: image ? 'Hero cutout saved.' : 'Hero cutout removed.' }); }
+  }
+  function openLinkEditor(link = null) {
+    setLinkDraft(link ? { ...link } : { type: 'GitHub', label: '', url: '', published: true, order: links.length, iconData: '' });
+    setLinkModal(link || { isNew: true });
+  }
+  async function saveLink(event) {
+    event.preventDefault();
+    if (linkDraft.type === 'Other' && !linkDraft.label.trim()) { setToast({ type: 'error', message: 'Enter a label for this link type.' }); return; }
+    const validUrl = linkDraft.type === 'Email' ? /^mailto:/i.test(linkDraft.url.trim()) : /^https:\/\//i.test(linkDraft.url.trim());
+    if (!validUrl) { setToast({ type: 'error', message: linkDraft.type === 'Email' ? 'Email links must start with mailto:.' : 'Link URLs must start with https://.' }); return; }
+    const value = { ...linkDraft, order: Number(linkDraft.order) || 0 };
+    delete value.id;
+    delete value.isNew;
+    const iconData = value.iconData || '';
+    delete value.iconData;
+    const result = linkModal.isNew ? await pushItem('links', value) : await writePath(`links/${linkModal.id}`, value);
+    if (result.error) { setToast({ type: 'error', message: result.error }); return; }
+    const itemId = linkModal.isNew ? result.data : linkModal.id;
+    const iconResult = iconData ? await writePath(`links/${itemId}/iconData`, iconData) : await removePath(`links/${itemId}/iconData`);
+    if (iconResult.error) { setToast({ type: 'error', message: iconResult.error }); return; }
+    setLinks(current => {
+      const savedLink = { ...value, iconData, id: itemId };
+      const next = linkModal.isNew ? [...current, savedLink] : current.map(item => item.id === linkModal.id ? savedLink : item);
+      return next.sort((a, b) => a.order - b.order);
+    });
+    setLinkModal(null);
+    setToast({ type: 'success', message: linkModal.isNew ? 'Link added.' : 'Link updated.' });
+  }
+  async function confirmDeleteLink() {
+    const result = await removePath(`links/${deleteLink.id}`);
+    if (result.error) setToast({ type: 'error', message: result.error });
+    else { setLinks(current => current.filter(item => item.id !== deleteLink.id)); setToast({ type: 'success', message: 'Link deleted.' }); }
+    setDeleteLink(null);
+  }
+  async function moveLink(index, direction) {
+    const next = [...links];
+    const target = index + direction;
+    if (target < 0 || target >= next.length) return;
+    [next[index], next[target]] = [next[target], next[index]];
+    const ordered = next.map((item, order) => ({ ...item, order }));
+    const updates = await Promise.all(ordered.map(item => writePath(`links/${item.id}/order`, item.order)));
+    const failed = updates.find(result => result.error);
+    if (failed) setToast({ type: 'error', message: failed.error });
+    else { setLinks(ordered); setToast({ type: 'success', message: 'Link order saved.' }); }
+  }
+
   if (loading) return <section><h1>About &amp; Links</h1><p role="status">Loading profile…</p></section>;
   return <section className="profile-editor"><h1>About &amp; Links</h1><form onSubmit={saveProfile}>
     <TextField label="Name" value={profile.name} onChange={event => update('name', event.target.value)} required hint="Your name as it appears on your portfolio." error={errors.name} />
@@ -89,5 +185,20 @@ export default function AboutPage() {
     <TextField label="Open to work text" value={profile.openToWork} onChange={event => update('openToWork', event.target.value)} hint="For example: Open to internships." />
     <Toggle label="Show open to work" checked={profile.openToWorkEnabled} onChange={event => update('openToWorkEnabled', event.target.checked)} hint="Turn the open to work message on or off." />
     <button type="submit" disabled={saving}>{saving ? 'Saving…' : 'Save'}</button>
-  </form><Toast type={toast?.type} message={toast?.message} onClose={closeToast} /></section>;
+  </form>
+  <section className="profile-photo-section"><h2>Profile photo</h2><ImagePicker kind="photo" label="Profile photo" hint="Images are resized and saved as WebP." initialImage={photoFull} initialThumbnail={photoThumb} onChange={savePhoto} /><ImagePicker kind="logo" label="Hero cutout (transparent background)" hint="Optional transparent hero image; saved separately." initialImage={heroCutout} maxWidth={Infinity} maxHeight={1400} showThumbnail={false} onChange={saveHeroCutout} /></section>
+  <section className="social-links-section"><div className="section-heading"><h2>Social links</h2><button type="button" onClick={() => openLinkEditor()}>Add link</button></div>
+    {links.length === 0 ? <p>No social links yet.</p> : <ul className="social-link-list">{links.map((link, index) => <li key={link.id}><span className="social-link-title"><LinkIcon link={link} /><strong>{link.type === 'Other' ? (link.label || 'Other link') : (link.label || link.type)}</strong> · {link.type} · {link.published ? 'Published' : 'Hidden'} · Order {link.order}</span><div className="button-row"><button type="button" className="secondary-action" disabled={index === 0} aria-label={`Move ${link.label} up`} onClick={() => moveLink(index, -1)}>↑</button><button type="button" className="secondary-action" disabled={index === links.length - 1} aria-label={`Move ${link.label} down`} onClick={() => moveLink(index, 1)}>↓</button><button type="button" className="secondary-action" onClick={() => openLinkEditor(link)}>Edit</button><button type="button" className="danger-button" onClick={() => setDeleteLink(link)}>Delete</button></div></li>)}</ul>}
+  </section>
+  {linkModal && <Modal title={linkModal.isNew ? 'Add social link' : 'Edit social link'} onClose={() => setLinkModal(null)}><form onSubmit={saveLink}>
+    <div className="form-field"><label htmlFor="link-type">Type</label><select id="link-type" value={linkDraft.type} onChange={event => setLinkDraft(current => ({ ...current, type: event.target.value }))}>{linkTypes.map(type => <option key={type}>{type}</option>)}</select></div>
+    <TextField label={linkDraft.type === 'Other' ? 'Your link label' : 'Label'} value={linkDraft.label} onChange={event => setLinkDraft(current => ({ ...current, label: event.target.value }))} required hint="Text shown to visitors." />
+    <CustomIconPicker value={linkDraft.iconData || ''} onChange={iconData => setLinkDraft(current => ({ ...current, iconData }))} />
+    <TextField label="URL" value={linkDraft.url} onChange={event => setLinkDraft(current => ({ ...current, url: event.target.value, type: inferLinkType(event.target.value) || current.type }))} required hint={linkDraft.type === 'Email' ? 'Use mailto:address@example.com.' : 'Use an https:// URL.'} />
+    <Toggle label="Published" checked={linkDraft.published} onChange={event => setLinkDraft(current => ({ ...current, published: event.target.checked }))} hint="Only published links are visible publicly." />
+    <TextField label="Order number" type="number" value={linkDraft.order} onChange={event => setLinkDraft(current => ({ ...current, order: event.target.value }))} hint="Smaller numbers appear first." />
+    <div className="button-row"><button type="submit">Save link</button><button type="button" className="secondary-action" onClick={() => setLinkModal(null)}>Cancel</button></div>
+  </form></Modal>}
+  {deleteLink && <ConfirmDialog title="Are you sure?" onCancel={() => setDeleteLink(null)} onConfirm={confirmDeleteLink} />}
+  <Toast type={toast?.type} message={toast?.message} onClose={closeToast} /></section>;
 }

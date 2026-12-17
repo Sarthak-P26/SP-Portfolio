@@ -77,7 +77,7 @@ body:has(.admin-layout) { padding: 0; }
 .file-button { display: inline-block; margin: 0; padding: 0.65rem 0.9rem; border: 1px solid var(--color-border); border-radius: 0.35rem; background: var(--color-background); cursor: pointer; }
 .file-button input { display: none; }
 .image-preview { margin-top: var(--space-small); }
-.image-preview img { display: block; max-width: min(100%, 30rem); max-height: 18rem; object-fit: contain; border: 1px solid var(--color-border); border-radius: var(--radius); }
+.image-preview img { display: block; max-width: min(100%, 30rem); max-height: 18rem; object-fit: contain; border: 1px solid var(--color-border); border-radius: var(--radius); background-color: var(--color-surface); background-image: linear-gradient(45deg, #ddd 25%, transparent 25%), linear-gradient(-45deg, #ddd 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #ddd 75%), linear-gradient(-45deg, transparent 75%, #ddd 75%); background-size: 1rem 1rem; background-position: 0 0, 0 0.5rem, 0.5rem -0.5rem, -0.5rem 0; }
 .image-preview p { color: var(--color-muted); }
 .modal-backdrop { position: fixed; z-index: 10; inset: 0; display: grid; place-items: center; padding: var(--space); background: #1118; }
 .modal-panel { display: flex; flex-direction: column; width: min(100%, 36rem); max-height: min(85vh, 50rem); background: var(--color-surface); border-radius: var(--radius); box-shadow: 0 1rem 3rem #0003; }
@@ -88,3 +88,20 @@ body:has(.admin-layout) { padding: 0; }
 .toast { position: fixed; z-index: 20; right: var(--space); bottom: var(--space); display: flex; align-items: center; gap: var(--space); max-width: min(30rem, calc(100vw - 2rem)); padding: var(--space) var(--space-large); color: white; background: #287a45; border-radius: var(--radius); box-shadow: 0 0.5rem 1.5rem #0003; }
 .toast-error { background: #b42318; }
 .toast-close { margin: 0; padding: 0.1rem 0.4rem; color: white; background: transparent; font-size: 1.25rem; }
+.profile-photo-section, .social-links-section { margin-top: var(--space-large); padding-top: var(--space); border-top: 1px solid var(--color-border); }
+.profile-photo-section h2, .social-links-section h2 { font-size: 1.2rem; }
+.section-heading { display: flex; align-items: center; justify-content: space-between; gap: var(--space); }
+.section-heading h2 { margin: 0; }
+.social-link-list { display: grid; gap: var(--space-small); padding: 0; list-style: none; }
+.social-link-list li { display: flex; align-items: center; justify-content: space-between; gap: var(--space); padding: var(--space); background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius); }
+.social-link-list .button-row { margin: 0; }
+.social-link-list .button-row button { margin: 0; }
+.social-link-title { display: flex; align-items: center; gap: var(--space-small); }
+.social-brand-icon { display: inline-grid; width: 2rem; height: 2rem; flex: 0 0 2rem; place-items: center; color: var(--color-primary); background: #e9eefc; border-radius: 50%; font-weight: 700; font-size: 0.8rem; }
+.custom-link-icon { object-fit: contain; padding: 0.2rem; background: #fff; border-radius: 0.35rem; }
+.custom-icon-preview { display: flex; align-items: center; gap: var(--space); margin: var(--space-small) 0; }
+.custom-icon-preview img { width: 4rem; height: 4rem; object-fit: contain; background-color: white; background-image: linear-gradient(45deg, #ddd 25%, transparent 25%), linear-gradient(-45deg, #ddd 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #ddd 75%), linear-gradient(-45deg, transparent 75%, #ddd 75%); background-size: 0.75rem 0.75rem; background-position: 0 0, 0 0.375rem, 0.375rem -0.375rem, -0.375rem 0; border: 1px solid var(--color-border); border-radius: 0.35rem; }
+.public-links { display: flex; flex-wrap: wrap; gap: var(--space); margin-top: var(--space-large); }
+.public-links a { display: inline-flex; align-items: center; gap: var(--space-small); color: var(--color-primary); text-decoration: none; }
+.modal-content select { width: 100%; padding: 0.7rem; border: 1px solid var(--color-border); border-radius: 0.35rem; background: var(--color-surface); font: inherit; }
+@media (max-width: 700px) { .social-link-list li { align-items: flex-start; flex-direction: column; } }
