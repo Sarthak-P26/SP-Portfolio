@@ -1,8 +1,9 @@
 // Provides the admin sign-in page and a placeholder dashboard after authentication.
-import React, { useEffect, useState } from 'react';
+import React, { Component, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { onAuthStateChanged, sendPasswordResetEmail, signInWithEmailAndPassword, signOut } from 'firebase/auth';
 import { auth } from './shared/firebase.js';
+import DemoPage from './admin/DemoPage.jsx';
 import './shared/styles.css';
 
 function friendlyError(error) {
@@ -22,7 +23,7 @@ const adminPages = [
 
 function getCurrentRoute() {
   const route = window.location.hash.replace(/^#\/?/, '').toLowerCase();
-  return adminPages.some(page => page.route === route) ? route : 'dashboard';
+  return route === 'demo' || adminPages.some(page => page.route === route) ? route : 'dashboard';
 }
 
 function DashboardShell({ user, onLogOut }) {
@@ -34,7 +35,7 @@ function DashboardShell({ user, onLogOut }) {
     if (!window.location.hash) window.location.hash = '/dashboard';
     return () => window.removeEventListener('hashchange', updateRoute);
   }, []);
-  const activePage = adminPages.find(page => page.route === route) || adminPages[0];
+  const activePage = adminPages.find(page => page.route === route) || { name: 'Component demo' };
 
   return <div className="admin-layout">
     <button className="menu-button" aria-label="Toggle navigation" aria-expanded={menuOpen} onClick={() => setMenuOpen(open => !open)}>☰</button>
@@ -49,9 +50,23 @@ function DashboardShell({ user, onLogOut }) {
     </aside>
     <section className="admin-main">
       <header className="top-bar"><span>{user.email}</span><button onClick={onLogOut}>Log out</button></header>
-      <main className="page-content"><h1>{activePage.name}</h1></main>
+      <main className="page-content">{route === 'demo' ? <DemoPage /> : <h1>{activePage.name}</h1>}</main>
     </section>
   </div>;
+}
+
+class AdminErrorBoundary extends Component {
+  constructor(props) {
+    super(props);
+    this.state = { error: null };
+  }
+
+  static getDerivedStateFromError(error) { return { error }; }
+
+  render() {
+    if (this.state.error) return <main className="auth-card"><h1>Admin page error</h1><p role="alert">{this.state.error.message || 'An unexpected error occurred.'}</p></main>;
+    return this.props.children;
+  }
 }
 
 function AdminPage() {
@@ -123,4 +138,4 @@ function AdminPage() {
   </main>;
 }
 
-createRoot(document.getElementById('root')).render(<AdminPage />);
+createRoot(document.getElementById('root')).render(<AdminErrorBoundary><AdminPage /></AdminErrorBoundary>);
