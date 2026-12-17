@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client';
 import { onAuthStateChanged, sendPasswordResetEmail, signInWithEmailAndPassword, signOut } from 'firebase/auth';
 import { auth } from './shared/firebase.js';
 import DemoPage from './admin/DemoPage.jsx';
+import AboutPage from './admin/AboutPage.jsx';
 import './shared/styles.css';
 
 function friendlyError(error) {
@@ -50,7 +51,7 @@ function DashboardShell({ user, onLogOut }) {
     </aside>
     <section className="admin-main">
       <header className="top-bar"><span>{user.email}</span><button onClick={onLogOut}>Log out</button></header>
-      <main className="page-content">{route === 'demo' ? <DemoPage /> : <h1>{activePage.name}</h1>}</main>
+      <main className="page-content">{route === 'demo' ? <DemoPage /> : route === 'about-links' ? <AboutPage /> : <h1>{activePage.name}</h1>}</main>
     </section>
   </div>;
 }
