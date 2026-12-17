@@ -1,0 +1,126 @@
+// Provides the admin sign-in page and a placeholder dashboard after authentication.
+import React, { useEffect, useState } from 'react';
+import { createRoot } from 'react-dom/client';
+import { onAuthStateChanged, sendPasswordResetEmail, signInWithEmailAndPassword, signOut } from 'firebase/auth';
+import { auth } from './shared/firebase.js';
+import './shared/styles.css';
+
+function friendlyError(error) {
+  if (error.code === 'auth/too-many-requests') return 'Too many attempts. Please wait a while and try again.';
+  if (error.code === 'auth/network-request-failed') return 'Network problem. Check your internet connection and try again.';
+  if (['auth/invalid-credential', 'auth/invalid-email', 'auth/user-not-found', 'auth/wrong-password'].includes(error.code)) return 'Email or password is incorrect.';
+  return 'Something went wrong. Please try again.';
+}
+
+const adminPages = [
+  { name: 'Dashboard', route: 'dashboard' }, { name: 'Projects', route: 'projects', count: 0 },
+  { name: 'Add Project', route: 'add-project' }, { name: 'Skills', route: 'skills' },
+  { name: 'Education', route: 'education' }, { name: 'Certificates', route: 'certificates' },
+  { name: 'Messages', route: 'messages', count: 0 }, { name: 'About & Links', route: 'about-links' },
+  { name: 'Settings', route: 'settings' }
+];
+
+function getCurrentRoute() {
+  const route = window.location.hash.replace(/^#\/?/, '').toLowerCase();
+  return adminPages.some(page => page.route === route) ? route : 'dashboard';
+}
+
+function DashboardShell({ user, onLogOut }) {
+  const [route, setRoute] = useState(getCurrentRoute);
+  const [menuOpen, setMenuOpen] = useState(false);
+  useEffect(() => {
+    function updateRoute() { setRoute(getCurrentRoute()); setMenuOpen(false); }
+    window.addEventListener('hashchange', updateRoute);
+    if (!window.location.hash) window.location.hash = '/dashboard';
+    return () => window.removeEventListener('hashchange', updateRoute);
+  }, []);
+  const activePage = adminPages.find(page => page.route === route) || adminPages[0];
+
+  return <div className="admin-layout">
+    <button className="menu-button" aria-label="Toggle navigation" aria-expanded={menuOpen} onClick={() => setMenuOpen(open => !open)}>☰</button>
+    <aside className={`sidebar${menuOpen ? ' sidebar-open' : ''}`}>
+      <p className="sidebar-title">Admin</p>
+      <nav aria-label="Admin navigation">
+        {adminPages.map(page => <a key={page.route} href={`#/${page.route}`} className={route === page.route ? 'nav-link active' : 'nav-link'} aria-current={route === page.route ? 'page' : undefined}>
+          <span>{page.name}</span>{page.count !== undefined && <span className="count-badge">{page.count}</span>}
+        </a>)}
+      </nav>
+      <button className="sidebar-logout" onClick={onLogOut}>Logout</button>
+    </aside>
+    <section className="admin-main">
+      <header className="top-bar"><span>{user.email}</span><button onClick={onLogOut}>Log out</button></header>
+      <main className="page-content"><h1>{activePage.name}</h1></main>
+    </section>
+  </div>;
+}
+
+function AdminPage() {
+  const [user, setUser] = useState(null);
+  const [checkingSession, setCheckingSession] = useState(true);
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [message, setMessage] = useState('');
+
+  useEffect(() => onAuthStateChanged(auth, signedInUser => {
+    setUser(signedInUser);
+    setCheckingSession(false);
+  }), []);
+
+  async function handleSignIn(event) {
+    event.preventDefault();
+    setMessage('');
+    setLoading(true);
+    try { await signInWithEmailAndPassword(auth, email.trim(), password); }
+    catch (error) { setMessage(friendlyError(error)); }
+    finally { setLoading(false); }
+  }
+
+  async function handlePasswordReset() {
+    setMessage('');
+    if (!email.trim()) { setMessage('Enter your email address first.'); return; }
+    try {
+      await sendPasswordResetEmail(auth, email.trim());
+      setMessage('If an account exists for that email, a password reset link has been sent.');
+    } catch (error) { setMessage(friendlyError(error)); }
+  }
+
+  async function handleLogOut() {
+    try { await signOut(auth); setMessage(''); }
+    catch { setMessage('Could not log out. Please try again.'); }
+  }
+
+  if (checkingSession) return <main className="auth-card"><p role="status">Checking sign-in…</p></main>;
+  if (user) return <DashboardShell user={user} onLogOut={handleLogOut} />;
+
+  return <main className="auth-card">
+    <h1>Admin sign in</h1>
+    <form onSubmit={handleSignIn}>
+      <label htmlFor="email">Email</label>
+      <input id="email" type="email" autoComplete="username" value={email} onChange={event => setEmail(event.target.value)} required />
+      <label htmlFor="password">Password</label>
+      <div className="password-row">
+        <input id="password" type={showPassword ? 'text' : 'password'} autoComplete="current-password" value={password} onChange={event => setPassword(event.target.value)} required />
+        <button
+          type="button"
+          className="password-toggle"
+          onClick={() => setShowPassword(value => !value)}
+          aria-label={showPassword ? 'Hide password' : 'Show password'}
+          aria-pressed={showPassword}
+        >
+          {showPassword ? (
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18M10.6 10.6a2 2 0 002.8 2.8M9.9 5.2A10.8 10.8 0 0112 5c5.2 0 9.3 4.1 10 7-.3 1.1-1.1 2.3-2.3 3.4M6.2 6.2C3.8 7.6 2.3 9.7 2 12c.7 2.9 4.8 7 10 7 1.1 0 2.1-.2 3.1-.5" /></svg>
+          ) : (
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg>
+          )}
+        </button>
+      </div>
+      <button type="submit" disabled={loading}>{loading ? 'Signing in…' : 'Sign in'}</button>
+    </form>
+    <button type="button" className="text-button" onClick={handlePasswordReset}>Forgot password?</button>
+    {message && <p className="message" role="status">{message}</p>}
+  </main>;
+}
+
+createRoot(document.getElementById('root')).render(<AdminPage />);

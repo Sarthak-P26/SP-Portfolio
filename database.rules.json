@@ -1,0 +1,6 @@
+{
+  "rules": {
+    ".read": true,
+    ".write": "auth != null && auth.uid === '9D74R9T0AGaTlqcvikd7vpg93c33'"
+  }
+}
