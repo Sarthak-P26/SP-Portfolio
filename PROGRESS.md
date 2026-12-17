@@ -1,5 +1,7 @@
 # Project Progress
 
+Every screen must work at 320 px width with no overlapping elements and no sideways scrolling.
+
 ## Stages done
 - Stage 0 — Created project setup notes.
 - Stage 1 — Created the public and admin Vite entries, Firebase connection test, Firebase config, and single-user database rules.
@@ -29,6 +31,7 @@
 - `src/admin/components/ImagePicker.jsx` — Validates and processes transparent WebP images with PNG fallback.
 - `src/admin/components/CustomIconPicker.jsx` — Validates custom icon formats and previews/replaces/removes data URL icons.
 - `src/admin/components/LinkIcon.jsx` — Selects uploaded icon, imported react-icons brand mark, or first-letter fallback; uploaded SVGs render only as image sources.
+- `src/admin/components/FileChooser.jsx` — Reusable PDF chooser showing the selected or saved filename and size.
 - `src/shared/db.js` — Friendly-error wrappers for Realtime Database actions.
 - `src/shared/styles.css` — Central CSS variables and shared styling, including checkerboard image previews.
 - `src/shared/firebase-config.js` — Firebase web app configuration.
@@ -72,3 +75,13 @@
 - Social link custom icons in the public and admin lists use a plain light background; upload previews retain the checkerboard.
 - Hero cutout stores/displays only its full image at `/media/heroCutout`; no thumbnail is generated.
 - `LinkIcon.jsx` imports only the named brand icons it uses.
+
+# Stage 7 resume
+- `src/admin/ResumeSection.jsx` — Uploads a verified PDF or saves an HTTPS resume link, previews/removes the current resume, and reports status with toasts.
+- `src/admin/AboutPage.jsx` — Embeds the resume section and permits at most one Resume social link, which uses the saved resume.
+- `/media/resume` — Base64 PDF data for uploaded resumes.
+- `/profile/resume` — Resume mode, link, file name, byte size, and update timestamp.
+- Resume source switching only changes the visible form until Save resume is clicked; saved PDF and link sources are retained independently, removed independently with confirmation, and the active public source is shown.
+- Resume section uses persistent PDF and link cards, each with its own Preview and Remove actions; the inactive saved source can be made active immediately.
+- Resume download filename is stored at `/profile/resume/downloadName` and used by the PDF card's Download action; the default is the sanitized profile name plus `-Resume.pdf`.
+- Resume card actions are ordered Preview, Download when available, Make active when inactive, then Remove; the Choose PDF button stays on one line.
