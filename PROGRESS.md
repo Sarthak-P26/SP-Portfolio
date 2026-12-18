@@ -12,6 +12,7 @@ Every screen must work at 320 px width with no overlapping elements and no sidew
 - Stage 6 — Added profile photo and ordered social links with CRUD actions and validation.
 - Stage 6b — Added transparent WebP image processing, correct stored image metadata, a hero cutout, and expanded social link types.
 - Stage 6c — Added optional per-link custom icon uploads with PNG/WebP resizing and SVG image previews, stored at each link's `iconData`; added custom, built-in, and first-letter icon fallback across the public and admin link lists.
+- Stage 8 — Added a Skills page to manage published skill groups and nested skill items with validation, ordering, icons, edit, and delete actions.
 
 ## Files
 - `index.html` — Public site HTML entry.
@@ -21,6 +22,7 @@ Every screen must work at 320 px width with no overlapping elements and no sidew
 - `src/main.jsx` — Public site entry with published social links and icon priority.
 - `src/admin.jsx` — Admin login and authenticated hash-routed dashboard shell.
 - `src/admin/AboutPage.jsx` — Profile fields, photo, hero cutout, and social link editor with custom icons.
+- `src/admin/SkillsPage.jsx` — Manages skill groups and their nested skill items, publication state, ordering, and custom icons.
 - `src/admin/DemoPage.jsx` — Temporary `#/demo` route to exercise shared controls without database writes.
 - `src/admin/components/Modal.jsx` — Accessible overlay dialog.
 - `src/admin/components/ConfirmDialog.jsx` — Reusable delete confirmation.
@@ -50,6 +52,7 @@ Every screen must work at 320 px width with no overlapping elements and no sidew
 - `/media/profilePhoto` — Compressed profile photo.
 - `/media/heroCutout` — Optional transparent hero image.
 - `/links/<id>/iconData` — Custom icon data URL stored with each link.
+- `/skills` — Skill groups keyed by database ID; each group contains `name`, `order`, `published`, and its `items` object. Items contain `name`, `note`, `iconData`, `order`, and `published`.
 # Stage 6c custom link icons
 - `src/admin/components/CustomIconPicker.jsx` — Validates PNG/WebP/SVG icons up to 200 KB, resizes PNG/WebP to 128 px WebP, preserves SVG as a data URL, and provides checkerboard preview/replace/remove controls.
 - `src/admin/components/LinkIcon.jsx` — Renders custom link icon through `<img>`, otherwise built-in type mark, otherwise the first label letter.
@@ -85,3 +88,12 @@ Every screen must work at 320 px width with no overlapping elements and no sidew
 - Resume section uses persistent PDF and link cards, each with its own Preview and Remove actions; the inactive saved source can be made active immediately.
 - Resume download filename is stored at `/profile/resume/downloadName` and used by the PDF card's Download action; the default is the sanitized profile name plus `-Resume.pdf`.
 - Resume card actions are ordered Preview, Download when available, Make active when inactive, then Remove; the Choose PDF button stays on one line.
+
+# Skills usability
+- Skills can be added directly without creating a group first. A default Skills group is created when needed.
+- Skill cards stack their actions below the name on narrow screens. Visibility controls name the group or skill action and show when a skill is hidden by its group.
+- Skill icons are decorative in the list. Custom icon upload is available under the optional icon section in the skill editor.
+
+# Skills layout cleanup
+- `src/admin/components/SkillActions.jsx` — Compact, dismissible menus for group and skill actions.
+- Skills use compact rows with Edit and a menu for visibility, ordering, and deletion. Icons remain decorative, and hidden skills retain a status label.
