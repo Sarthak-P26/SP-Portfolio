@@ -1,11 +1,13 @@
 // Provides the admin sign-in page and a placeholder dashboard after authentication.
-import React, { Component, useEffect, useState } from 'react';
+import React, { Component, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { onAuthStateChanged, sendPasswordResetEmail, signInWithEmailAndPassword, signOut } from 'firebase/auth';
 import { auth } from './shared/firebase.js';
 import DemoPage from './admin/DemoPage.jsx';
 import AboutPage from './admin/AboutPage.jsx';
 import SkillsPage from './admin/SkillsPage.jsx';
+import ProjectsPage from './admin/ProjectsPage.jsx';
+import { readPath } from './shared/db.js';
 import './shared/styles.css';
 
 function friendlyError(error) {
@@ -31,13 +33,31 @@ function getCurrentRoute() {
 function DashboardShell({ user, onLogOut }) {
   const [route, setRoute] = useState(getCurrentRoute);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [projectCount, setProjectCount] = useState(0);
+  const leaveCheck = useRef(null);
+  const currentHash = useRef(window.location.hash);
   useEffect(() => {
-    function updateRoute() { setRoute(getCurrentRoute()); setMenuOpen(false); }
+    function updateRoute() {
+      if (leaveCheck.current && !leaveCheck.current()) {
+        window.history.replaceState(null, '', currentHash.current || '#/dashboard');
+        return;
+      }
+      currentHash.current = window.location.hash;
+      setRoute(getCurrentRoute()); setMenuOpen(false);
+    }
     window.addEventListener('hashchange', updateRoute);
     if (!window.location.hash) window.location.hash = '/dashboard';
     return () => window.removeEventListener('hashchange', updateRoute);
   }, []);
+  useEffect(() => {
+    readPath('projects').then(result => {
+      if (!result.error) setProjectCount(Object.keys(result.data || {}).length);
+    });
+  }, []);
   const activePage = adminPages.find(page => page.route === route) || { name: 'Component demo' };
+  function logOut() {
+    if (!leaveCheck.current || leaveCheck.current()) onLogOut();
+  }
 
   return <div className="admin-layout">
     <button className="menu-button" aria-label="Toggle navigation" aria-expanded={menuOpen} onClick={() => setMenuOpen(open => !open)}>☰</button>
@@ -45,14 +65,14 @@ function DashboardShell({ user, onLogOut }) {
       <p className="sidebar-title">Admin</p>
       <nav aria-label="Admin navigation">
         {adminPages.map(page => <a key={page.route} href={`#/${page.route}`} className={route === page.route ? 'nav-link active' : 'nav-link'} aria-current={route === page.route ? 'page' : undefined}>
-          <span>{page.name}</span>{page.count !== undefined && <span className="count-badge">{page.count}</span>}
+          <span>{page.name}</span>{page.count !== undefined && <span className="count-badge">{page.route === 'projects' ? projectCount : page.count}</span>}
         </a>)}
       </nav>
-      <button className="sidebar-logout" onClick={onLogOut}>Logout</button>
+      <button className="sidebar-logout" onClick={logOut}>Logout</button>
     </aside>
     <section className="admin-main">
-      <header className="top-bar"><span>{user.email}</span><button onClick={onLogOut}>Log out</button></header>
-      <main className="page-content">{route === 'demo' ? <DemoPage /> : route === 'about-links' ? <AboutPage /> : route === 'skills' ? <SkillsPage /> : <h1>{activePage.name}</h1>}</main>
+      <header className="top-bar"><span>{user.email}</span><button onClick={logOut}>Log out</button></header>
+      <main className="page-content">{route === 'demo' ? <DemoPage /> : route === 'about-links' ? <AboutPage /> : route === 'skills' ? <SkillsPage /> : ['projects', 'add-project'].includes(route) ? <ProjectsPage key={route} startAdding={route === 'add-project'} onCountChange={setProjectCount} leaveCheck={leaveCheck} /> : <h1>{activePage.name}</h1>}</main>
     </section>
   </div>;
 }

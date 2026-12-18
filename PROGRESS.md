@@ -13,6 +13,7 @@ Every screen must work at 320 px width with no overlapping elements and no sidew
 - Stage 6b — Added transparent WebP image processing, correct stored image metadata, a hero cutout, and expanded social link types.
 - Stage 6c — Added optional per-link custom icon uploads with PNG/WebP resizing and SVG image previews, stored at each link's `iconData`; added custom, built-in, and first-letter icon fallback across the public and admin link lists.
 - Stage 8 — Added a Skills page to manage published skill groups and nested skill items with validation, ordering, icons, edit, and delete actions.
+- Stage 9 — Added project management with a project list, details, shared add/edit form, publication and featured controls, and confirmed deletion.
 
 ## Files
 - `index.html` — Public site HTML entry.
@@ -23,6 +24,8 @@ Every screen must work at 320 px width with no overlapping elements and no sidew
 - `src/admin.jsx` — Admin login and authenticated hash-routed dashboard shell.
 - `src/admin/AboutPage.jsx` — Profile fields, photo, hero cutout, and social link editor with custom icons.
 - `src/admin/SkillsPage.jsx` — Manages skill groups and their nested skill items, publication state, ordering, and custom icons.
+- `src/admin/ProjectsPage.jsx` — Lists projects, shows details, and handles saving, status changes and deletion.
+- `src/admin/ProjectForm.jsx` — Shared add/edit form with field validation and unsaved-change warnings.
 - `src/admin/DemoPage.jsx` — Temporary `#/demo` route to exercise shared controls without database writes.
 - `src/admin/components/Modal.jsx` — Accessible overlay dialog.
 - `src/admin/components/ConfirmDialog.jsx` — Reusable delete confirmation.
@@ -40,6 +43,7 @@ Every screen must work at 320 px width with no overlapping elements and no sidew
 - `src/shared/firebase.js` — Exports initialized `app`, `auth`, and `database`.
 - `database.rules.json` — Public read and write restricted to the provided user UID.
 - `PROGRESS.md` — Tracks stages, files, and database paths.
+- `PROJECT_HANDOFF.md` — Summarizes the current direction and collaboration workflow for future chats.
 
 ## Rules
 - JSX uses the automatic runtime, so no React import is needed in each file.
@@ -53,6 +57,31 @@ Every screen must work at 320 px width with no overlapping elements and no sidew
 - `/media/heroCutout` — Optional transparent hero image.
 - `/links/<id>/iconData` — Custom icon data URL stored with each link.
 - `/skills` — Skill groups keyed by database ID; each group contains `name`, `order`, `published`, and its `items` object. Items contain `name`, `note`, `iconData`, `order`, and `published`.
+- `/projects/<id>` — Project name, summary, description, technologies array, demo URL, source URL, featured and published flags, logo, screenshots with captions and IDs, architecture and workflow images, video URL and features.
+
+# Stage 9 project management
+
+- Open Projects to view saved records and select View details. Add Project opens the shared form.
+- Edit from details to change individual fields. Cancel or navigation warns when there are unsaved changes.
+- Required fields and the 250-word summary limit are checked. Optional URLs must be web URLs. Technologies are trimmed and empty entries removed.
+- Details includes publish/hide, feature/unfeature and confirmed deletion. The navigation count follows the saved list.
+- Test adding, refreshing, editing, changing status and deleting a project. Check the form and details at desktop and mobile widths including 320px.
+- Project forms support a logo, multiple screenshots with captions and ordering, architecture and workflow diagrams, feature lists and a hosted demo video URL. Images are compressed using ImagePicker.
+- Project writes are limited to 12 MB of serialized data to leave room below the Realtime Database SDK write limit. Local MP4 uploads share that budget with other project data. Hosted video URLs remain available for larger videos.
+- Technologies can be selected from matching saved Skills. Custom skill icons are copied into `/projects/<id>/technologyIcons` when saving. Technologies without a matching icon can still be added by name.
+- The add/edit form uses a full page with sections for overview, problem and solution, technologies and features, links, media, and portfolio visibility. Features can be added and removed individually. The repository URL is labeled GitHub.
+- Screenshots, architecture diagrams and workflow diagrams each support multiple images with captions and move controls. The editor and details show images in saved order. Older single diagrams load into their respective galleries and are converted on save.
+- Ordered diagrams are stored at `/projects/<id>/architectureImages` and `/projects/<id>/workflowImages`.
+- Each gallery accepts multiple files at once and supports captions entered one per line. Images are processed in selection order.
+- Key features use one line per feature. Technologies can be browsed from saved Skills and the built-in logo pack in `src/shared/technologies.jsx`. Custom skill icons take priority.
+- Local video data is stored at `/projects/<id>/videoFile` with its name and size. The public portfolio can use the saved features, galleries, video and featured flag when its design is built.
+- The full-page editor uses expandable sections. Bulk upload and caption entry are available for screenshots. Architecture and workflow diagrams use individual image and caption controls.
+- Gallery editing now uses compact thumbnails with ordering and replacement controls. Project details use a shared compact gallery with full-size previews and previous/next navigation, ready for reuse in the public portfolio.
+- Project visibility now has three explicit choices: Admin only, Portfolio projects, and Featured projects. New projects start as Admin only.
+- Technologies can be selected from saved Skills or the built-in logo pack. Skill creation and icon uploads stay on the Skills page. The Projects list supports text search and visibility filtering.
+- Selected technologies use compact badges in the project editor.
+- `tests/projectMedia.test.js` checks ordering, boundary moves and caption cleanup with `node --test tests/projectMedia.test.js`.
+- Optional `problem` and `solution` fields are stored with each project. Public visibility controls whether a project is intended for the portfolio. Featured marks it for a future highlighted section.
 # Stage 6c custom link icons
 - `src/admin/components/CustomIconPicker.jsx` — Validates PNG/WebP/SVG icons up to 200 KB, resizes PNG/WebP to 128 px WebP, preserves SVG as a data URL, and provides checkerboard preview/replace/remove controls.
 - `src/admin/components/LinkIcon.jsx` — Renders custom link icon through `<img>`, otherwise built-in type mark, otherwise the first label letter.

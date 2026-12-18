@@ -155,3 +155,109 @@ body:has(.admin-layout) { padding: 0; }
   .skill-list li { flex-wrap: wrap; }
   .skill-row-actions { margin-left: auto; }
 }
+
+/* Project management keeps the same simple styles at every screen size. */
+.projects-page { max-width: 68rem; min-width: 0; overflow-wrap: anywhere; }
+.projects-page .section-heading { flex-wrap: wrap; }
+.project-add-link { padding: 0.7rem 1rem; color: white; background: var(--color-primary); border-radius: 0.35rem; text-decoration: none; }
+.project-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: var(--space); margin-top: var(--space-large); }
+.project-card { min-width: 0; padding: var(--space); background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius); }
+.project-card h2 { margin: 0 0 var(--space-small); font-size: 1.2rem; }
+.project-card p { line-height: 1.5; }
+.project-status { color: var(--color-muted); font-size: 0.9rem; }
+.project-details { margin-top: var(--space); }
+.project-details h2 { margin-top: var(--space-large); }
+.project-description { white-space: pre-wrap; }
+.project-form { min-width: 0; }
+.project-form-intro { color: var(--color-muted); line-height: 1.5; }
+.visibility-options { display: grid; gap: var(--space-small); }
+.visibility-option { display: flex; align-items: flex-start; gap: var(--space-small); margin: 0; padding: var(--space); border: 1px solid var(--color-border); border-radius: var(--radius); cursor: pointer; }
+.visibility-option:has(input:checked) { border-color: var(--color-primary); background: var(--color-background); }
+.visibility-option input { width: 1.1rem; height: 1.1rem; margin: 0.1rem 0 0; accent-color: var(--color-primary); }
+.visibility-option span, .project-review { display: grid; gap: 0.25rem; }
+.visibility-option small, .project-review small { color: var(--color-muted); line-height: 1.4; }
+.inline-skill-editor, .project-review { margin: var(--space) 0; padding: var(--space); border: 1px solid var(--color-border); border-radius: var(--radius); background: var(--color-background); }
+.inline-skill-editor h3 { margin: 0; }
+.project-list-filters { display: flex; flex-wrap: wrap; gap: var(--space); margin-top: var(--space); }
+.project-list-filters label { flex: 1 1 12rem; min-width: 0; margin: 0; }
+.project-list-filters input, .project-list-filters select { display: block; width: 100%; margin-top: var(--space-small); padding: 0.7rem; border: 1px solid var(--color-border); border-radius: 0.35rem; background: var(--color-surface); font: inherit; }
+.project-form-panel { min-width: 0; margin: 0 0 var(--space); border: 1px solid var(--color-border); border-radius: var(--radius); background: var(--color-surface); }
+.project-form-panel > summary { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.25rem var(--space); align-items: center; padding: var(--space); cursor: pointer; list-style: none; }
+.project-form-panel > summary::-webkit-details-marker { display: none; }
+.project-form-panel > summary::after { content: '+'; grid-column: 2; grid-row: 1 / 3; color: var(--color-primary); font-size: 1.4rem; }
+.project-form-panel[open] > summary::after { content: '−'; }
+.project-form-panel > summary span { color: var(--color-muted); font-size: 0.9rem; }
+.project-form-panel[open] > summary { border-bottom: 1px solid var(--color-border); }
+.project-panel-content { min-width: 0; padding: var(--space); }
+.project-panel-content > .project-form-panel:last-child { margin-bottom: 0; }
+.project-gallery-editor > p { color: var(--color-muted); line-height: 1.5; }
+.project-gallery-editor .project-media-grid { margin-top: var(--space); }
+.project-editor-page .project-form > .button-row { position: sticky; bottom: 0; z-index: 1; margin-top: var(--space); border: 1px solid var(--color-border); border-radius: var(--radius); box-shadow: 0 -0.25rem 1rem #0001; }
+.project-editor-page { max-width: 68rem; min-width: 0; }
+.project-editor-page > h1 { margin-bottom: var(--space-large); }
+.project-form-section { min-width: 0; margin: 0 0 var(--space-large); padding: var(--space); border: 1px solid var(--color-border); border-radius: var(--radius); }
+.project-form-section legend { padding: 0 var(--space-small); font-weight: 700; }
+.project-form-section > .form-field:first-of-type { margin-top: var(--space-small); }
+.feature-row { display: flex; align-items: center; gap: var(--space-small); }
+.feature-row .form-field { flex: 1; min-width: 0; margin: var(--space-small) 0; }
+.feature-row button { flex: 0 0 auto; margin: 0; }
+.project-editor-page .project-form > .button-row { padding: var(--space); background: var(--color-surface); border-top: 1px solid var(--color-border); }
+.project-media-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: var(--space); }
+.project-media-grid .project-media-item { margin: 0 0 var(--space); min-width: 0; }
+.project-media-item h3 { margin: 0; font-size: 1rem; }
+.project-media-item .image-preview img { width: 100%; height: 10rem; object-fit: contain; }
+.project-gallery-section { margin-top: var(--space-large); }
+.project-gallery figure { padding: var(--space-small); border: 1px solid var(--color-border); border-radius: var(--radius); }
+.project-gallery img { width: 100%; height: 12rem; object-fit: contain; }
+.project-form input, .project-form textarea { min-width: 0; max-width: 100%; }
+.project-form .toggle-line input { width: 1.2rem; }
+.project-media-item { padding: var(--space); margin: var(--space) 0; border: 1px solid var(--color-border); border-radius: var(--radius); }
+.technology-chips, .technology-suggestions { display: flex; flex-wrap: wrap; gap: var(--space-small); }
+.technology-suggestions { padding: 0; list-style: none; }
+.technology-suggestions button, .technology-chip { display: inline-flex; align-items: center; gap: var(--space-small); margin: 0; }
+.technology-chip { max-width: 100%; padding: 0.3rem 0.6rem; border: 1px solid var(--color-border); border-radius: var(--radius); }
+.technology-chip img, .technology-suggestions img { width: 1.5rem; height: 1.5rem; object-fit: contain; }
+.technology-icon { display: inline-grid; width: 1.5rem; height: 1.5rem; flex: 0 0 1.5rem; place-items: center; object-fit: contain; }
+.technology-browser, .gallery-captions { margin: var(--space) 0; }
+.technology-browser summary, .gallery-captions summary { cursor: pointer; color: var(--color-primary); }
+.technology-browser .technology-chips { margin-top: var(--space-small); }
+.technology-browser button { display: inline-flex; align-items: center; gap: var(--space-small); }
+.project-video-preview video { display: block; width: min(100%, 32rem); max-height: 20rem; }
+.project-feature-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: var(--space); padding: 0; list-style: none; }
+.project-feature-list li { display: flex; gap: var(--space-small); line-height: 1.5; }
+.project-feature-list li::before { content: '✓'; color: var(--color-primary); }
+.technology-chip button { margin: 0; padding: 0.1rem 0.4rem; color: var(--color-text); background: var(--color-background); }
+.project-form .selected-technologies { display: grid; gap: var(--space-small); margin: var(--space) 0; padding: var(--space); background: var(--color-background); border: 1px solid var(--color-border); border-radius: var(--radius); }
+.selected-technologies > small { color: var(--color-muted); }
+.project-form .selected-technologies .technology-chip { gap: 0.4rem; padding: 0.3rem 0.4rem 0.3rem 0.6rem; border-radius: 999px; background: var(--color-surface); font-size: 0.9rem; }
+.selected-technologies .technology-icon { width: 1.2rem; height: 1.2rem; flex-basis: 1.2rem; }
+.project-form .selected-technologies .technology-chip button { display: grid; place-items: center; width: 1.5rem; height: 1.5rem; padding: 0; border: 0; border-radius: 50%; color: var(--color-muted); background: var(--color-background); line-height: 1; }
+.project-form .selected-technologies .technology-chip button:hover { color: var(--color-primary); }
+.project-gallery { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: var(--space); }
+.project-gallery figure, .project-diagram { min-width: 0; margin: 0; }
+.project-gallery img, .project-diagram img { display: block; max-width: 100%; max-height: 24rem; object-fit: contain; }
+.project-logo { width: min(100%, 8rem); height: 8rem; object-fit: contain; }
+.project-gallery figcaption, .project-diagram figcaption { margin: var(--space-small) 0; color: var(--color-muted); }
+/* Keep galleries compact while preserving the whole image, including diagrams. */
+.project-media-grid, .project-gallery { grid-template-columns: repeat(auto-fill, minmax(min(100%, 12rem), 1fr)); gap: var(--space-small); }
+.project-media-grid .project-media-item { display: flex; flex-direction: column; gap: var(--space-small); padding: var(--space-small); background: var(--color-surface); }
+.media-thumbnail, .gallery-image-button { display: grid; place-items: center; width: 100%; aspect-ratio: 16 / 10; overflow: hidden; background: var(--color-background); border: 1px solid var(--color-border); border-radius: 0.4rem; color: var(--color-muted); }
+.media-thumbnail img, .gallery-image-button img { width: 100%; height: 100%; object-fit: contain; }
+.media-filename { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--color-muted); }
+.media-item-actions { display: flex; flex-wrap: wrap; gap: 0.3rem; margin-top: auto; }
+.media-item-actions button, .project-media-item .file-button { margin: 0; padding: 0.4rem 0.6rem; }
+.project-media-item .form-field { margin: 0; }
+.project-gallery figure { padding: var(--space-small); }
+.gallery-image-button { margin: 0; padding: 0; cursor: zoom-in; }
+.gallery-image-button:hover:not(:disabled) { background: var(--color-background); }
+.gallery-viewer { width: min(100%, 60rem); }
+.gallery-viewer .modal-content > img { display: block; width: 100%; max-height: 65vh; object-fit: contain; }
+@media (max-width: 420px) {
+  .project-panel-content, .project-form-panel > summary { padding: var(--space-small); }
+  .project-form-section { padding: var(--space-small); }
+  .feature-row { flex-wrap: wrap; }
+  .page-content { padding: var(--space); }
+  .top-bar { flex-wrap: wrap; gap: var(--space-small); }
+  .top-bar span { min-width: 0; overflow-wrap: anywhere; }
+  .project-card .button-row button { max-width: 100%; }
+}
