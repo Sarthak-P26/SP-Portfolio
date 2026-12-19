@@ -9,6 +9,7 @@ import { moveGalleryItem, moveGalleryTo, cleanGallery } from '../shared/projectM
 import { projectVisibility, visibilityFlags } from '../shared/projectVisibility.js';
 import { readProjectDraft, removeProjectDraft, saveDraftMedia, saveDraftText } from './projectDraftStore.js';
 import { changedProjectFields } from './projectChanges.js';
+import { createId } from '../shared/createId.js';
 
 function diagramList(images, oldImage, prefix) {
   return images || (oldImage ? [{ id: prefix, image: oldImage, caption: '' }] : []);
@@ -72,7 +73,7 @@ function MediaGallery({ title, singular, items, onChange, onBusy, busy, bulk = f
     const failed = [];
     for (const file of files) {
       try {
-        added.push({ id: crypto.randomUUID(), image: await prepareScreenshot(file), caption: '', fileName: file.name });
+        added.push({ id: createId(), image: await prepareScreenshot(file), caption: '', fileName: file.name });
       } catch { failed.push(file.name); }
     }
     onChange(current => [...current, ...added]);
@@ -102,7 +103,7 @@ function MediaGallery({ title, singular, items, onChange, onBusy, busy, bulk = f
       onPosition={position => onChange(current => moveGalleryTo(current, index, position))}
       onRemove={() => onChange(current => current.filter(entry => entry.id !== item.id))} />)}</div>
     <button type="button" className="secondary-action" disabled={busy}
-      onClick={() => onChange([...items, { id: crypto.randomUUID(), image: '', caption: '' }])}>Add {singular.toLowerCase()}</button>
+      onClick={() => onChange([...items, { id: createId(), image: '', caption: '' }])}>Add {singular.toLowerCase()}</button>
   </div>;
 }
 
@@ -152,7 +153,7 @@ function ProjectEditor({ project, onSave, onCancel, busy, draftKey, recovery }) 
   const [base] = useState(() => makeDraft(project));
   const [draft, setDraft] = useState(() => recovery
     ? { ...base, ...recovery.text, ...recovery.media } : base);
-  const draftId = useRef(recovery?.id || crypto.randomUUID());
+  const draftId = useRef(recovery?.id || createId());
   const stored = useRef(Boolean(recovery));
   const [storageWarning, setStorageWarning] = useState(recovery?.mediaUnavailable ? 'Some draft images could not be recovered.' : '');
   const [errors, setErrors] = useState({});
@@ -195,7 +196,7 @@ function ProjectEditor({ project, onSave, onCancel, busy, draftKey, recovery }) 
     setRemoveLegacyVideo(false);
     setErrors({});
     setStorageWarning('');
-    if (!project) draftId.current = crypto.randomUUID();
+    if (!project) draftId.current = createId();
   }
 
   useEffect(() => {

@@ -12,6 +12,11 @@ function PublicPage() {
   const [resumePdf, setResumePdf] = useState('');
   const [projects, setProjects] = useState([]);
   useEffect(() => {
+    readPath('profile/name').then(result => {
+      if (typeof result.data === 'string' && result.data.trim()) {
+        document.title = `${result.data.trim()} | Portfolio`;
+      }
+    });
     readPath('projects').then(result => {
       if (!result.error) setProjects(Object.entries(result.data || {}).map(([id, project]) => ({ ...project, id })));
     });
