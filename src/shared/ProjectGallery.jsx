@@ -10,7 +10,7 @@ export default function ProjectGallery({ title, items }) {
     <div className="gallery-heading"><h2>{title}</h2><span>{items.length} {items.length === 1 ? 'image' : 'images'}</span></div>
     <div className="project-gallery">{items.map((item, index) => <figure key={item.id || index}>
       <button type="button" className="gallery-image-button" onClick={() => setActive(index)} aria-label={`View ${title} image ${index + 1}`}>
-        <img src={item.image} loading="lazy" alt={item.caption || `${title} ${index + 1}`} />
+        <img src={item.thumbnail || item.image} loading="lazy" alt={item.caption || `${title} ${index + 1}`} />
       </button>
       <figcaption><strong>{title === 'Screenshots' ? 'Screenshot' : title} {index + 1}</strong>
         {item.caption && <span>{item.caption}</span>}</figcaption>

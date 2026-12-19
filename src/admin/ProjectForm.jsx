@@ -31,8 +31,8 @@ function GalleryItem({ item, index, count, singular, busy, onUpdate, onMove, onP
     setError('');
     onBusy(item.id, true);
     try {
-      const image = await prepareScreenshot(file);
-      onUpdate({ image, fileName: file.name });
+      const media = await prepareScreenshot(file);
+      onUpdate({ ...media, fileName: file.name });
     } catch (issue) { setError(issue.message || 'Could not read this image.'); }
     finally { onBusy(item.id, false); }
   }
@@ -73,7 +73,7 @@ function MediaGallery({ title, singular, items, onChange, onBusy, busy, bulk = f
     const failed = [];
     for (const file of files) {
       try {
-        added.push({ id: createId(), image: await prepareScreenshot(file), caption: '', fileName: file.name });
+        added.push({ id: createId(), ...await prepareScreenshot(file), caption: '', fileName: file.name });
       } catch { failed.push(file.name); }
     }
     onChange(current => [...current, ...added]);

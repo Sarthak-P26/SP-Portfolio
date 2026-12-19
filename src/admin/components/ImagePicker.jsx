@@ -1,9 +1,10 @@
-// Selects, resizes, and previews images using photo, screenshot, or logo presets.
+// Preserves uploaded images and creates smaller previews when requested.
 import { useEffect, useState } from 'react';
+import { readOriginalImage } from './originalImage.js';
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
 const presets = {
   photo: { maxWidth: 1400, maxHeight: Infinity, quality: 0.85, thumbnailWidth: 480, thumbnailHeight: Infinity },
-  screenshot: { maxWidth: 1800, maxHeight: Infinity, quality: 0.92, thumbnailWidth: 480, thumbnailHeight: Infinity },
+  screenshot: { maxWidth: 1400, maxHeight: Infinity, quality: 0.85, thumbnailWidth: 480, thumbnailHeight: Infinity },
   logo: { maxWidth: 256, maxHeight: Infinity, quality: 0.95, thumbnailWidth: 256, thumbnailHeight: Infinity }
 };
 function dataSize(dataUrl) {
@@ -37,14 +38,13 @@ function makeWebImage(file, maxWidth, maxHeight, quality) {
 export async function prepareScreenshot(file) {
   if (!file.type.startsWith('image/')) throw new Error('Choose an image file.');
   if (file.size > MAX_FILE_SIZE) throw new Error('Each image must be 10 MB or smaller.');
-  const image = await makeWebImage(file, presets.screenshot.maxWidth, presets.screenshot.maxHeight, presets.screenshot.quality);
-  URL.revokeObjectURL(image.url);
-  return image.dataUrl;
+  const original = await readOriginalImage(file);
+  const thumbnail = await makeWebImage(file, 480, Infinity, 0.8);
+  URL.revokeObjectURL(thumbnail.url);
+  return { image: original.dataUrl, thumbnail: thumbnail.dataUrl };
 }
-export default function ImagePicker({ label = 'Image', hint, error, initialImage, initialThumbnail, onChange, onBusyChange, kind = 'photo', maxHeight, maxWidth, showThumbnail = true }) {
+export default function ImagePicker({ label = 'Image', hint, error, initialImage, initialThumbnail, onChange, onBusyChange, kind = 'photo', showThumbnail = true }) {
   const preset = presets[kind] || presets.photo;
-  const fullMaxWidth = maxWidth ?? preset.maxWidth;
-  const fullMaxHeight = maxHeight ?? preset.maxHeight;
   const [image, setImage] = useState(null);
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
@@ -63,10 +63,10 @@ export default function ImagePicker({ label = 'Image', hint, error, initialImage
     if (file.size > MAX_FILE_SIZE) { setMessage('That image is over 10 MB. Choose a smaller file.'); return; }
     setBusy(true); onBusyChange?.(true);
     try {
-      const full = await makeWebImage(file, fullMaxWidth, fullMaxHeight, preset.quality);
+      const full = await readOriginalImage(file);
       const thumb = showThumbnail ? await makeWebImage(file, preset.thumbnailWidth, preset.thumbnailHeight, 0.8) : null;
-      setImage(current => { if (current?.previewUrl?.startsWith('blob:')) URL.revokeObjectURL(current.previewUrl); if (current?.thumbnailUrl?.startsWith('blob:') && current.thumbnailUrl !== current.previewUrl) URL.revokeObjectURL(current.thumbnailUrl); return { previewUrl: full.url, thumbnailUrl: thumb?.url || full.url, fullSize: full.blob.size, thumbSize: thumb?.blob.size || 0, fullDim: { width: full.width, height: full.height }, thumbDim: thumb ? { width: thumb.width, height: thumb.height } : null, format: full.mime, name: file.name }; });
-      onChange?.({ preview: full.dataUrl, thumbnail: thumb?.dataUrl, fullWidth: full.width, fullHeight: full.height, thumbnailWidth: thumb?.width, thumbnailHeight: thumb?.height, fileSize: full.blob.size, format: full.mime, name: file.name });
+      setImage(current => { if (current?.previewUrl?.startsWith('blob:')) URL.revokeObjectURL(current.previewUrl); if (current?.thumbnailUrl?.startsWith('blob:') && current.thumbnailUrl !== current.previewUrl) URL.revokeObjectURL(current.thumbnailUrl); return { previewUrl: full.dataUrl, thumbnailUrl: thumb?.url || full.dataUrl, fullSize: file.size, thumbSize: thumb?.blob.size || 0, fullDim: { width: full.width, height: full.height }, thumbDim: thumb ? { width: thumb.width, height: thumb.height } : null, format: file.type, name: file.name }; });
+      onChange?.({ preview: full.dataUrl, thumbnail: thumb?.dataUrl, fullWidth: full.width, fullHeight: full.height, thumbnailWidth: thumb?.width, thumbnailHeight: thumb?.height, fileSize: file.size, format: file.type, name: file.name });
     } catch (issue) { setMessage(issue.message); }
     finally { setBusy(false); onBusyChange?.(false); }
   }

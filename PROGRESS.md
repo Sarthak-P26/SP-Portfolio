@@ -4,11 +4,14 @@
 
 - Admin functionality covers profile, links, resume, Skills and Projects. Public project cards, featured projects, details and social links are a functional starting point.
 - Projects supports editing, publishing, featuring, searching and arranging. New projects are admin only. Featured projects also appear in the public projects list.
-- The full-page editor supports technologies, features, links, a logo and ordered image galleries. Video playback waits for user action. New local video uploads are unavailable, while older uploaded videos remain supported.
+- The full-page editor supports technologies, features, links, a logo and ordered image galleries. New screenshots and diagrams retain original bytes and use 480 px thumbnails in galleries. Existing images are unchanged. Video playback waits for user action. New local video uploads are unavailable, while older uploaded videos remain supported.
+- Public resume PDFs load only when the visitor clicks Resume. The page shows a loading message and a retry message if loading fails.
 - Project drafts restore locally and silently. Clear form removes them. Edits send changed fields only. A timed-out save may still complete.
 - Vite builds both pages. The admin has a noindex tag, the public title uses the saved profile name, and npm test runs the tests.
 - The last code verification passed 22 tests and the build. The site opened on a phone. Phone image saving remains unconfirmed.
 - Education is the suggested next stage. Agree on scope before coding. Admin design and public design follow admin functionality.
+
+- Admin project cards use a compact square logo beside the title. Wide artwork retains its aspect ratio.
 
 ## Stage history
 
@@ -49,7 +52,7 @@
 - Added required name, summary and technologies, a 250-word summary limit, optional links, problem and solution fields, and key features.
 - Added logos, screenshots and architecture/workflow galleries with captions and ordering. Older single diagrams are supported when editing. Technology suggestions use saved Skills and the built-in logo pack.
 - The editor checks required fields and optional web URLs. Summaries are limited to 250 words, images to 10 MB each and serialized project writes to 12 MB. Screenshots support bulk selection and captions; diagrams use individual controls.
-- Image processing uses WebP with PNG fallback and does not enlarge images. Photo, screenshot and logo presets use maximum widths of 1400, 1800 and 256 px. Custom icons accept raster images up to 5 MB or SVG up to 200 KB. Raster icons resize to 128 px.
+- Original images are preserved. Gallery thumbnails use WebP with PNG fallback and do not enlarge images. Photo, screenshot and logo presets use maximum widths of 1400, 1800 and 256 px. Custom icons retain original bytes. Raster images can be up to 5 MB and SVG up to 200 KB.
 - Local MP4 uploads were available during development. They were subsequently removed from the editor because large saves were slow. Existing video data remains readable until removed or replaced by a hosted link.
 
 ### Stage 10 — Projects workspace and polish
@@ -60,6 +63,7 @@
 - Stage 9 was committed as 95b7a6e. Stage 10 was committed as a49c086. Later refinements are described above and below.
 
 ### Repository and build follow-up
+- Checkpoint 0e5920b recorded the previous build and project form changes and generated-file removals. Resume loading and new image sizing were changed afterward. The build and 22 tests passed. Browser verification of resume loading and visual image quality remains.
 - The local handoff is ignored by Git. Documentation and ignore rules were recorded in 38d0f87. Generated-file cleanup was recorded in 3a6297c. Dependencies and build output remain on disk and are ignored.
 - Configured Vite to build both index.html and admin.html. Preview served both pages and their directly referenced assets with HTTP 200. The in-app browser timed out on the preview port, so that check did not verify rendered interaction.
 - Added page titles, the admin noindex tag, npm test and the local HTTP-compatible ID helper. The build and 22 tests passed.

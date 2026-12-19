@@ -1,4 +1,4 @@
-// Accepts normal raster images or SVG icons and prepares a compact data URL.
+// Keeps uploaded raster and SVG icons in their original format.
 import { useState } from 'react';
 function readAsDataUrl(file) {
   return new Promise((resolve, reject) => {
@@ -6,33 +6,6 @@ function readAsDataUrl(file) {
     reader.onload = () => resolve(reader.result);
     reader.onerror = () => reject(new Error('Could not read this icon. Try another file.'));
     reader.readAsDataURL(file);
-  });
-}
-function resizeToWebp(file) {
-  return new Promise((resolve, reject) => {
-    const image = new Image();
-    const objectUrl = URL.createObjectURL(file);
-    image.onload = () => {
-      const scale = Math.min(1, 128 / image.width, 128 / image.height);
-      const canvas = document.createElement('canvas');
-      canvas.width = Math.max(1, Math.round(image.width * scale));
-      canvas.height = Math.max(1, Math.round(image.height * scale));
-      canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
-      URL.revokeObjectURL(objectUrl);
-      function finish(blob) {
-        if (!blob) { reject(new Error('Browser could not resize this raster image.')); return; }
-        const reader = new FileReader();
-        reader.onload = () => resolve(reader.result);
-        reader.onerror = () => reject(new Error('Could not process this icon.'));
-        reader.readAsDataURL(blob);
-      }
-      canvas.toBlob(blob => {
-        if (blob?.type === 'image/webp') finish(blob);
-        else canvas.toBlob(finish, 'image/png');
-      }, 'image/webp', 0.8);
-    };
-    image.onerror = () => { URL.revokeObjectURL(objectUrl); reject(new Error('Could not read this icon. Try another file.')); };
-    image.src = objectUrl;
   });
 }
 export default function CustomIconPicker({ value, onChange }) {
@@ -56,9 +29,9 @@ export default function CustomIconPicker({ value, onChange }) {
     if (isSvg && file.size > 200 * 1024) { setError('Rejected: SVG icons must be 200 KB or smaller.'); return; }
     if (isRaster && file.size > 5 * 1024 * 1024) { setError('Rejected: raster icons must be 5 MB or smaller.'); return; }
     setBusy(true);
-    try { onChange(isSvg ? await readAsDataUrl(file) : await resizeToWebp(file)); }
+    try { onChange(await readAsDataUrl(file)); }
     catch (issue) { setError(`Rejected: ${issue.message}`); }
     finally { setBusy(false); }
   }
-  return <div className="form-field"><span className="field-label">Custom icon (optional)</span>{value && <div className="custom-icon-preview"><img src={value} alt="Custom link icon preview" /><div className="button-row"><label className="file-button">Replace<input type="file" accept="image/*,.svg" disabled={busy} onChange={chooseFile} /></label><button type="button" className="secondary-action" onClick={() => onChange('')}>Remove</button></div></div>}{!value && <label className="file-button">{busy ? 'Processing…' : 'Upload icon'}<input type="file" accept="image/*,.svg" disabled={busy} onChange={chooseFile} /></label>}<small className="field-hint">Raster images up to 5 MB are resized to 128 px WebP (PNG fallback); SVG is kept as uploaded, up to 200 KB.</small>{error && <small className="field-error">{error}</small>}</div>;
+  return <div className="form-field"><span className="field-label">Custom icon (optional)</span>{value && <div className="custom-icon-preview"><img src={value} alt="Custom link icon preview" /><div className="button-row"><label className="file-button">Replace<input type="file" accept="image/*,.svg" disabled={busy} onChange={chooseFile} /></label><button type="button" className="secondary-action" onClick={() => onChange('')}>Remove</button></div></div>}{!value && <label className="file-button">{busy ? 'Processing…' : 'Upload icon'}<input type="file" accept="image/*,.svg" disabled={busy} onChange={chooseFile} /></label>}<small className="field-hint">Images are kept as uploaded. Raster images can be up to 5 MB and SVG up to 200 KB.</small>{error && <small className="field-error">{error}</small>}</div>;
 }

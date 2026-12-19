@@ -503,16 +503,21 @@ body:has(.admin-layout) { padding: 0; }
 }
 .workspace-card-heading .workspace-project-mark { flex-shrink: 0; }
 .workspace-card-heading.has-artwork .workspace-project-mark {
-  width: 100%;
-  height: clamp(7rem, 15vw, 10rem);
+  width: 4.5rem;
+  height: 4.5rem;
   background: var(--color-background);
+}
+.workspace-card-heading.has-artwork {
+  display: flex;
+  align-items: center;
+  padding-right: 2.7rem;
 }
 .workspace-card-heading.has-artwork .project-artwork {
   background: transparent;
   border-radius: inherit;
 }
 .workspace-card-heading.has-artwork .project-artwork img {
-  padding: 0.65rem 2.5rem;
+  padding: 0.25rem;
   object-fit: contain;
 }
 .workspace-card-tools { top: var(--space); right: var(--space); }
