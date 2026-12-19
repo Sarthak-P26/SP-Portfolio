@@ -1,5 +1,5 @@
 // Wraps Firebase Realtime Database operations and returns friendly errors.
-import { ref, get, set, push, remove, update, onValue } from 'firebase/database';
+import { ref, get, set, push, remove, update, onValue, query, orderByChild, equalTo } from 'firebase/database';
 import { database } from './firebase.js';
 import { createReadCache } from './readCache.js';
 const readCache = createReadCache();
@@ -36,6 +36,22 @@ export async function readPath(path) {
   });
   // These collections are shared by the navigation, list and editor.
   return ['projects', 'skills'].includes(path) ? readCache.read(path, load) : load();
+}
+// Public collection reads ask Firebase for published entries instead of
+// downloading hidden entries and filtering them in the browser.
+export async function readPublishedPath(path) {
+  return runDatabaseAction(async () => {
+    let timer;
+    try {
+      const snapshot = await Promise.race([
+        get(query(ref(database, path), orderByChild('published'), equalTo(true))),
+        new Promise((_, reject) => {
+          timer = setTimeout(() => reject(Object.assign(new Error('Read timed out'), { code: 'unavailable' })), 30000);
+        })
+      ]);
+      return snapshot.val();
+    } finally { clearTimeout(timer); }
+  });
 }
 async function writeAndClear(action) {
   const result = await runDatabaseAction(action);

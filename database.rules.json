@@ -1,6 +1,42 @@
 {
   "rules": {
-    ".read": true,
-    ".write": "auth != null && auth.uid === '9D74R9T0AGaTlqcvikd7vpg93c33'"
+    ".read": "auth != null && auth.uid === '9D74R9T0AGaTlqcvikd7vpg93c33'",
+    ".write": "auth != null && auth.uid === '9D74R9T0AGaTlqcvikd7vpg93c33'",
+    "profile": { ".read": true },
+    "media": { ".read": true },
+    "links": { ".read": "query.orderByChild == 'published' && query.equalTo == true", ".indexOn": ["published"] },
+    "publicSkills": { ".read": "query.orderByChild == 'published' && query.equalTo == true", ".indexOn": ["published"] },
+    "projects": { ".read": "query.orderByChild == 'published' && query.equalTo == true", ".indexOn": ["published"] },
+    "education": { ".read": "query.orderByChild == 'published' && query.equalTo == true", ".indexOn": ["published"] },
+    "certificates": { ".read": "query.orderByChild == 'published' && query.equalTo == true", ".indexOn": ["published"] },
+    "educationMedia": {
+      "$id": {
+        "logo": {
+          ".read": "root.child('education').child($id).child('published').val() === true"
+        },
+        "certificate": {
+          ".read": "root.child('education').child($id).child('published').val() === true && root.child('education').child($id).child('hasCertificate').val() === true && root.child('education').child($id).child('showCertificate').val() === true"
+        }
+      }
+    },
+    "certificateMedia": {
+      "$id": {
+        ".read": "root.child('certificates').child($id).child('published').val() === true"
+      }
+    },
+    "messages": {
+      "$id": {
+        ".write": "!data.exists() && newData.exists()",
+        ".validate": "newData.hasChildren(['name','email','message','createdAt','read','important'])",
+        "name": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 100" },
+        "email": { ".validate": "newData.isString() && newData.val().length <= 254" },
+        "subject": { ".validate": "newData.isString() && newData.val().length <= 160" },
+        "message": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 5000" },
+        "createdAt": { ".validate": "newData.val() === now" },
+        "read": { ".validate": "newData.isBoolean() && (newData.val() === false || auth.uid === '9D74R9T0AGaTlqcvikd7vpg93c33')" },
+        "important": { ".validate": "newData.isBoolean() && (newData.val() === false || auth.uid === '9D74R9T0AGaTlqcvikd7vpg93c33')" },
+        "$other": { ".validate": false }
+      }
+    }
   }
 }

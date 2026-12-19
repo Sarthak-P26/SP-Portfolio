@@ -264,6 +264,20 @@ export default function CertificatesPage({ onCountChange, onDirtyChange }) {
   const [visibility, setVisibility] = useState('all');
   const [arrangement, setArrangement] = useState(null);
   const [dragged, setDragged] = useState(null);
+  useEffect(() => {
+    function closeOtherMenus(event) {
+      if (event.type === 'keydown' && event.key !== 'Escape') return;
+      document.querySelectorAll('.certificate-card-menu[open]').forEach(menu => {
+        if (event.type === 'keydown' || !menu.contains(event.target)) menu.open = false;
+      });
+    }
+    document.addEventListener('pointerdown', closeOtherMenus);
+    document.addEventListener('keydown', closeOtherMenus);
+    return () => {
+      document.removeEventListener('pointerdown', closeOtherMenus);
+      document.removeEventListener('keydown', closeOtherMenus);
+    };
+  }, []);
   async function load() {
     setLoading(true); setError('');
     const [records, skillData, library] = await Promise.all([readPath('certificates'), readPath('skills'), readPath('technologyLibrary')]);

@@ -1,13 +1,15 @@
 // Starts the public React page.
 import React, { lazy, Suspense, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { readPath } from './shared/db.js';
+import { readPath, readPublishedPath } from './shared/db.js';
 import LinkIcon from './admin/components/LinkIcon.jsx';
 import { resumeDestination } from './shared/publicResume.js';
 import ContactForm from './shared/ContactForm.jsx';
 import './shared/styles.css';
 const PortfolioProjects = lazy(() => import('./shared/PortfolioProjects.jsx'));
 const PortfolioEducation = lazy(() => import('./shared/PortfolioEducation.jsx'));
+const PortfolioSkills = lazy(() => import('./shared/PortfolioSkills.jsx'));
+const PortfolioCertificates = lazy(() => import('./shared/PortfolioCertificates.jsx'));
 
 function PublicPage() {
   const [links, setLinks] = useState([]);
@@ -22,10 +24,10 @@ function PublicPage() {
         document.title = `${result.data.trim()} | Portfolio`;
       }
     });
-    readPath('projects').then(result => {
+    readPublishedPath('projects').then(result => {
       if (!result.error) setProjects(Object.entries(result.data || {}).map(([id, project]) => ({ ...project, id })));
     });
-    readPath('links').then(result => { if (!result.error) setLinks(Object.values(result.data || {}).filter(link => link.published).sort((a, b) => (a.order || 0) - (b.order || 0))); });
+    readPublishedPath('links').then(result => { if (!result.error) setLinks(Object.values(result.data || {}).sort((a, b) => (a.order || 0) - (b.order || 0))); });
     readPath('profile/resume').then(result => { if (!result.error) setResume(result.data); });
   }, []);
   async function openResume(event) {
@@ -65,7 +67,7 @@ function PublicPage() {
   return <main><h1>Portfolio site</h1><nav className="public-links" aria-label="Social links">{publicLinks.filter(link => link.type !== 'Resume' || activeResume).map((link, index) => <a key={`${link.type}-${link.url}-${index}`} href={link.type === 'Resume' ? activeResume : link.url} onClick={link.type === 'Resume' ? openResume : undefined} target="_blank" rel="noreferrer"><LinkIcon link={link} /><span>{link.label || link.type}</span></a>)}</nav>
     {resumeMessage && <p role="status">{resumeMessage} {resumeFallback && <a href={resumeFallback} target="_blank" rel="noreferrer">Open resume</a>}</p>}
     <ContactForm />
-    <Suspense fallback={null}><PortfolioProjects projects={projects} /><PortfolioEducation /></Suspense></main>;
+    <Suspense fallback={null}><PortfolioProjects projects={projects} /><PortfolioSkills /><PortfolioCertificates /><PortfolioEducation /></Suspense></main>;
 }
 
 createRoot(document.getElementById('root')).render(<PublicPage />);

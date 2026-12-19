@@ -18,3 +18,15 @@ logs/
 # Operating system files
 .DS_Store
 Thumbs.db
+
+
+
+# Extra safety
+.firebase/
+firebase-debug.log*
+*-adminsdk-*.json
+serviceAccount*.json
+*.pem
+*.key
+*.pdf
+*.docx

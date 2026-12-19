@@ -1,15 +1,15 @@
 // Load compact published education entries for the public portfolio.
 import { useEffect, useState } from 'react';
-import { readPath } from './db.js';
+import { readPublishedPath } from './db.js';
 import EducationCard from './EducationCard.jsx';
 
 export default function PortfolioEducation() {
   const [entries, setEntries] = useState([]);
   useEffect(() => {
     let active = true;
-    readPath('education').then(result => {
+    readPublishedPath('education').then(result => {
       if (active && !result.error) setEntries(Object.entries(result.data || {})
-        .map(([id, entry]) => ({ ...entry, id })).filter(entry => entry.published)
+        .map(([id, entry]) => ({ ...entry, id }))
         .sort((a, b) => (a.order || 0) - (b.order || 0)));
     });
     return () => { active = false; };
