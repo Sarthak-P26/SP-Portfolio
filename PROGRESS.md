@@ -15,15 +15,15 @@
 - Phone review refinement: enlarged and strengthened the up/down arrow glyphs and their mobile buttons so they read clearly beside the three-dot control.
 - Skills polish: the Add group button now has a subtle tinted hover state instead of inheriting the generic stronger button hover.
 - Stage 13 Messages is implemented in code: the public page has a responsive contact form and the signed-in admin has a live inbox with search, All/Unread/Read/Important filters and confirmed deletion. Messages use `/messages/<id>`.
-- The latest Messages display is a simple single-column list at every size. Each entry shows sender/email, then subject, message, then the existing read/unread, important and delete actions. Entries have separated borders and a subtle hover state; action buttons align to the right. The title, counts, search and filter controls are unchanged. This revision is uncommitted and awaits Sarthak's review.
+- The Messages display is a simple single-column list at every size. Each entry shows sender/email, then subject, message, then read/unread, important and delete actions. Entries have separated borders and a subtle hover state; action buttons align to the right. The title, counts, search and filter controls are unchanged. Stage 13 was committed as 4df769e.
 - Unread messages stay highlighted across navigation and reloads. New arrivals trigger a compact clickable sender/subject preview from any admin section; the top-bar bell opens Messages and focuses the newest unread message by timestamp, independent of database entry order. The initial load highlights unread messages without generating a new-arrival notice. Marking a message read clears its highlight.
 - Clicking or keyboard-activating an unread message marks it read. Clicks on its action buttons keep their own behavior and do not trigger the message-level read action.
 - Marking a message unread updates its read state and visual highlight immediately after save. The top-bar bell navigates to Messages and focuses the latest highlighted message.
 - Message actions now have clearer visual hierarchy: the importance control uses a quiet blue tint and Delete has a subtle red border.
 - Removed the redundant total/unread count pills from the Messages heading; the filter tabs retain their counts. The compact new-message preview sits behind the mobile navigation drawer/backdrop so it cannot cover the menu.
-- `database.rules.json` now requires published queries for public collections and allows anonymous message creation without message reads; `/skills` stays admin-only and visitors query `/publicSkills`. The rules are local and have not been published to Firebase. The supplied `/profile` and `/media` reads remain public.
+- `database.rules.json` requires published queries for public collections and allows anonymous message creation without message reads; `/skills` stays admin-only and visitors query `/publicSkills`. Sarthak supplied the live rules and reports publishing them; he confirmed Skills and Certificates now show publicly. Still verify hidden-item access, certificate/education media access, admin writes and a real contact submission/inbox sync. The supplied `/profile` and `/media` reads remain public.
 - `npm test` passes 46 tests and `npm run build` succeeds with the non-blocking large-chunk warning (508.52 kB minified, 126.53 kB gzip). Firebase Rules Emulator/CLI and browser access are unavailable here, so signed-out page behavior, live permissions, message submission, and admin inbox actions still need verification after the rules are published. Do not use real visitor messages until that check is complete.
-- Public Skills/Certificates and rules follow-up is uncommitted. Do not commit unless Sarthak asks.
+- Public Skills and Certificates plus their rules/client changes were committed as 4f55ce5. `PROJECT_HANDOFF.md` remains local and ignored. Do not deploy or change Firebase rules without Sarthak's request.
 
 ## Stage history
 
@@ -107,7 +107,7 @@
 - Added published-only public collection queries for Projects, Links, Education and Certificates. Public Skills reads from the flat `/publicSkills/<id>` projection.
 - Admin skills can be individual or assigned to optional groups. Existing nested records and certificate skill references are preserved; opening Skills reconciles visible records into the flat public feed, and subsequent group/skill changes update both paths.
 - Added public Skills chips with optional group headings and a horizontal Certificates list with details, verification link, related published skills and on-demand certificate image loading.
-- Local rules keep `/skills` admin-only and allow a published query on `/publicSkills`. They have not been published to Firebase, and live signed-out/rules checks remain outstanding.
+- Local rules keep `/skills` admin-only and allow a published query on `/publicSkills`. Sarthak later supplied these rules and reported publishing them; he confirmed public Skills and Certificates became visible. Full live rules checks remain outstanding.
 - Current automated checks: 46 tests pass; build succeeds with the non-blocking large-chunk warning.
 
 ## Files
