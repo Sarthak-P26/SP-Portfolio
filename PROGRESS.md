@@ -2,50 +2,11 @@
 
 ## Current state
 
-- Back now dismisses admin dialogs, action menus, project editing and arrangement before leaving the section. Inline profile and add-project fields lose focus while keeping entered values. Real phone gestures remain unverified.
-
-- Project previews and image viewers add a temporary history entry. Browser Back closes the top viewer while keeping the current page open. Phone swipe verification remains pending.
-
-- The phone navigation drawer and backdrop now stay above project card controls and the editor footer. Background scrolling pauses while the drawer is open.
-
-- Phone project actions open in a bottom sheet with larger buttons. The three-dot trigger retains a light background when touched.
-
-- Phone layouts give project lists, editors and previews more breathing room. Screenshot grids use two columns in previews and gallery viewers fill the phone screen. Desktop styling is unchanged.
-
-- Phone layouts use compact project cards, larger action targets and full-screen project previews. Desktop styling is unchanged. Physical phone verification remains pending.
-
-- On narrow screens, Drive videos offer a clearly labeled link to Drive's viewer. Other supported players remain inline. Live phone playback needs verification.
-
-- Demo videos show the supported host's embedded player or the native player directly, without requesting autoplay. The extra browser link is removed. Host permissions and player behavior still apply. Pointer-opened dialogs restore focus without a large card outline.
-
-- Admin functionality covers profile, links, resume, Skills and Projects. Public project cards, featured projects, details and social links are a functional starting point.
-- Projects supports editing, publishing, featuring, searching and arranging. New projects are admin only. Featured projects also appear in the public projects list.
-- The full-page editor supports technologies, features, links, a logo and ordered image galleries. New screenshots and diagrams retain original bytes and use 480 px thumbnails in galleries. Existing images are unchanged. Video playback waits for user action. New local video uploads are unavailable, while older uploaded videos remain supported.
-- Public resume PDFs load only when the visitor clicks Resume. The page shows a loading message and a retry message if loading fails.
-- Project drafts restore locally and silently. Clear form removes them. Edits send changed fields only. A timed-out save may still complete.
-- Vite builds both pages. The admin has a noindex tag, the public title uses the saved profile name, and npm test runs the tests.
-- The last code verification passed 22 tests and the build. The site opened on a phone. Phone image saving remains unconfirmed.
-- Education is the suggested next stage. Agree on scope before coding. Admin design and public design follow admin functionality.
-
-- Admin project cards use a compact square logo beside the title. Wide artwork retains its aspect ratio.
-
-- Profile text saves now update only edited fields, preserving separately managed resume and photo data. The current test run passed 24 tests and the build.
-
-- New skills, groups and social links now append after the highest saved order, avoiding duplicate positions after deletions. Profile photo help now describes original image preservation.
-
-- Public Resume now appears for a saved active source even without a social link. Vimeo unlisted hashes are preserved in embed URLs. Live playback remains unverified. Latest tests: 26 passed; build passed.
-
-- Public resume links support older upload records without filenames. Hosted video players now open after pressing Play. Live playback remains unverified.
-
-- Hosted playback now requests playback after the visitor presses Play. The latest run passed 27 tests and the build. Live provider playback remains unverified.
-
-- Mobile navigation now has a separate close button and backdrop. Video frames fit their container, with native controls on phones. Visual phone verification remains.
-
-- Mobile navigation uses one visible toggle. Project Save and Cancel stay fixed at the bottom on mobile. Visual testing remains.
-
-- Video covers no longer reuse project screenshots. Hosted video errors can be worked around using the browser link. Provider playback in the VS Code preview remains unverified.
-
-- Mobile video links open the video directly in the browser. Desktop retains the inline player.
+- Stage 11 Education is complete and approved for commit. Admin supports adding, editing, ordering, publishing and deleting entries, reviewing information and previewing degree images.
+- Education details open from the card. Phone layouts use aligned actions and a scrollable details panel. Certificate viewing supports zoom and fit to screen.
+- The editor reviews entered information and visibility settings. Public themes will use saved data with their own layouts, colors and components. This applies to every section.
+- Stage 11 passed 33 automated tests and the production build. Live certificate loading and physical phone gestures were not independently verified.
+- Admin functionality comes first, followed by admin design and public portfolio themes. See the stage history and database paths below.
 
 ## Stage history
 
@@ -102,7 +63,18 @@
 - Configured Vite to build both index.html and admin.html. Preview served both pages and their directly referenced assets with HTTP 200. The in-app browser timed out on the preview port, so that check did not verify rendered interaction.
 - Added page titles, the admin noindex tag, npm test and the local HTTP-compatible ID helper. The build and 22 tests passed.
 
+### Stage 11 — Education management
+- Added college, university, degree, branch, studying/completed status, optional semester, dates, result, description and college logo.
+- Entries can include a degree image. A separate option controls whether visitors can open it in details. The image loads on demand.
+- Education entries use /education/<id>. Original logo and degree images use /educationMedia/<id>/logo and /educationMedia/<id>/certificate. The list stores a small logo preview.
+- Stage 11 was approved for commit. Live database saving and phone interactions were not independently verified.
+- Verification passed 33 tests and the production build. The existing chunk-size warning remains.
+
 ## Files
+
+- src/admin/EducationPage.jsx — Education editor and management.
+- src/shared/education.js, EducationCard.jsx and PortfolioEducation.jsx — Validation and compact public presentation.
+- tests/education.test.js — Education validation and display tests.
 
 - index.html and admin.html — Public and admin HTML entries. vite.config.js includes both in the production build.
 - package.json — Dev, build, preview and test commands.

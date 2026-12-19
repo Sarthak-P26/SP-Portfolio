@@ -1021,3 +1021,252 @@ body:has(.admin-layout) { padding: 0; }
   .visibility-options { gap: 0.65rem; }
   .visibility-option { padding: 0.85rem; }
 }
+
+/* Education stays compact in the portfolio and editable in the admin. */
+.education-list { display: grid; gap: 0.85rem; }
+.portfolio-education { max-width: 68rem; margin: 1.5rem auto; }
+.education-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.85rem;
+  min-width: 0;
+}
+.education-mark {
+  display: grid;
+  place-items: center;
+  flex: 0 0 3.25rem;
+  width: 3.25rem;
+  height: 3.25rem;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: 0.65rem;
+  background: var(--color-background);
+  color: var(--color-primary);
+  font-size: 1.4rem;
+}
+.education-mark img { width: 100%; height: 100%; object-fit: contain; }
+.education-card-copy { min-width: 0; overflow-wrap: anywhere; }
+.education-card h3, .education-card p { margin: 0 0 0.25rem; }
+.education-card p, .education-card small { color: var(--color-muted); line-height: 1.45; }
+.education-admin-entry, .portfolio-education .education-card {
+  padding: 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+}
+.education-admin-entry > small { display: block; margin-top: 0.75rem; color: var(--color-muted); }
+.education-fields { min-width: 0; margin: 0; padding: 0; border: 0; }
+.education-editor { max-height: 90dvh; }
+.education-fields select {
+  width: 100%;
+  padding: 0.7rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.35rem;
+  background: var(--color-surface);
+  font: inherit;
+}
+.education-result-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+.education-description { white-space: pre-wrap; line-height: 1.5; }
+.education-certificate { display: block; max-width: 100%; max-height: 65vh; object-fit: contain; margin: 1rem auto; }
+@media (max-width: 600px) {
+  .education-result-fields { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .modal-backdrop:has(.education-editor) { padding: 0; }
+  .education-editor { width: 100%; height: 100dvh; max-height: 100dvh; border-radius: 0; }
+  .education-editor .modal-content { padding: 1rem 1rem calc(1rem + env(safe-area-inset-bottom)); }
+  .education-fields input, .education-fields textarea, .education-fields select { font-size: 1rem; }
+  .education-admin-entry, .portfolio-education .education-card { padding: 0.85rem; }
+}
+
+/* Separate education fields into readable groups. */
+.education-page .section-heading { gap: 1rem; margin-bottom: 1.25rem; }
+.education-page .section-heading p { margin: 0.35rem 0 0; color: var(--color-muted); }
+.education-editor { width: min(100%, 44rem); }
+.education-editor .modal-content { padding: 1.25rem; }
+.education-form-section {
+  margin-bottom: 1rem;
+  padding: 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.8rem;
+  background: var(--color-surface);
+}
+.education-form-section h3 { margin: 0 0 0.75rem; font-size: 1.05rem; }
+.education-form-section .form-field { margin: 0.65rem 0; min-width: 0; }
+.education-college-fields, .education-progress-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 0.85rem;
+}
+.education-college-fields h3, .education-progress-fields h3,
+.education-progress-fields .education-result-fields,
+.education-progress-fields .form-field:has(textarea) { grid-column: 1 / -1; }
+.education-certificate-field {
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--color-border);
+}
+.education-certificate-field h4 { margin: 0; }
+.education-certificate-field > p { color: var(--color-muted); line-height: 1.5; margin: 0.4rem 0 0.75rem; }
+.education-editor-actions {
+  position: sticky;
+  bottom: -1.25rem;
+  z-index: 1;
+  margin: 0;
+  padding: 0.75rem 0;
+  background: var(--color-surface);
+  border-top: 1px solid var(--color-border);
+}
+.education-status {
+  display: inline-block;
+  margin-top: 0.85rem;
+  padding: 0.25rem 0.65rem;
+  border-radius: 999px;
+  color: var(--color-muted);
+  background: var(--color-background);
+}
+.education-status.published { color: var(--color-primary); background: #e9eefc; }
+.education-entry-actions { padding-top: 0.75rem; border-top: 1px solid var(--color-border); }
+.education-entry-actions button { margin: 0; }
+
+.education-card .education-dates { margin-top: 0.4rem; color: var(--color-muted); font-size: 0.9rem; }
+.education-card .education-university { color: var(--color-muted); font-size: 0.9rem; }
+.education-card .text-button { margin-top: 0.55rem; }
+.education-detail-heading { display: flex; align-items: center; gap: 1rem; }
+.education-detail-heading h3, .education-detail-heading p { margin: 0 0 0.25rem; }
+.education-detail-facts { display: grid; gap: 0.65rem; margin: 1.25rem 0; }
+.education-detail-facts > div { display: grid; grid-template-columns: minmax(6rem, 1fr) 2fr; gap: 0.75rem; padding: 0.7rem; background: var(--color-background); border-radius: 0.5rem; }
+.education-detail-facts dt { color: var(--color-muted); }
+.education-detail-facts dd { margin: 0; overflow-wrap: anywhere; }
+.education-details .education-description { line-height: 1.6; }
+.education-progress-fields .form-field { min-width: 0; }
+.education-admin-entry .education-entry-actions { gap: 0.6rem; }
+.education-admin-entry .education-status { width: fit-content; }
+.education-admin-entry { padding: 1.15rem; }
+.education-admin-entry .education-entry-actions { margin-top: 0.85rem; }
+.education-editor .modal-header { border-bottom: 1px solid var(--color-border); background: var(--color-background); }
+
+/* The admin content scrolls independently of the navigation and dialogs. */
+.admin-layout { height: 100dvh; min-height: 0; overflow: hidden; }
+.admin-main { min-height: 0; overflow-y: auto; overscroll-behavior-y: contain; }
+.admin-layout .sidebar { min-height: 0; overflow-y: auto; }
+.admin-layout:has(.modal-backdrop) .admin-main,
+.admin-layout:has(.sidebar-open) .admin-main { overflow-y: hidden; }
+.education-page { padding-bottom: 2rem; }
+.modal-backdrop:has(.education-editor) { grid-template-rows: minmax(0, 1fr); }
+.education-editor {
+  min-height: 0;
+  max-height: min(90dvh, 52rem);
+  overflow: hidden;
+}
+.education-editor .modal-content {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+}
+@media (max-width: 600px) {
+  .education-editor { max-height: 100dvh; }
+}
+
+.education-card { position: relative; border-radius: 0.7rem; }
+.portfolio-education .education-card, .education-admin-entry {
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+.portfolio-education .education-card:hover, .education-admin-entry:has(.education-card:hover) {
+  border-color: var(--color-primary);
+  box-shadow: 0 0.25rem 1rem #3157c818;
+}
+.education-open {
+  display: block;
+  margin: 0.55rem 0 0;
+  padding: 0;
+  background: transparent;
+  color: var(--color-primary);
+  font-weight: 600;
+}
+.education-open:hover:not(:disabled) { background: transparent; text-decoration: underline; }
+.education-open::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }
+.education-open:focus-visible::after { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+.education-card:hover .education-mark { border-color: var(--color-primary); }
+@media (max-width: 600px) {
+  .education-editor .modal-content { padding: 0.85rem; }
+  .education-form-section { padding: 0.85rem; }
+  .education-college-fields, .education-progress-fields { grid-template-columns: minmax(0, 1fr); }
+  .education-editor-actions { bottom: -0.85rem; padding-bottom: calc(0.75rem + env(safe-area-inset-bottom)); }
+  .education-editor-actions button { flex: 1; min-height: 2.75rem; }
+  .education-entry-actions { gap: 0.5rem; }
+  .education-entry-actions button { min-height: 2.75rem; }
+}
+
+.education-order-actions { display: flex; gap: 0.4rem; }
+
+.education-academic-status { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+.education-academic-status span {
+  padding: 0.15rem 0.5rem;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: var(--color-background);
+  font-size: 0.8rem;
+}
+.education-preview-button { margin: 0 0 0.75rem; }
+.education-review-value { white-space: pre-wrap; }
+.education-review-logo { width: 4rem; height: 4rem; object-fit: contain; }
+.education-preview .portfolio-education { margin: 0.75rem 0 0; }
+.education-certificate-viewer { width: min(100%, 60rem); max-height: 90dvh; overflow: hidden; }
+.education-certificate-viewer .modal-content { min-height: 0; display: flex; flex-direction: column; }
+.education-zoom-controls { margin-bottom: 0.75rem; }
+.education-zoom-controls button { margin: 0; }
+.education-certificate-scroll {
+  min-height: 0; overflow: auto; border: 1px solid var(--color-border);
+  border-radius: 0.5rem; background: var(--color-background);
+}
+.education-certificate-scroll img { display: block; width: 100%; max-height: 65dvh; object-fit: contain; }
+.education-certificate-scroll.zoomed img { width: 200%; max-width: none; max-height: none; }
+.education-certificate-field .image-preview img { max-height: 15rem; }
+
+/* Phone layouts keep navigation separate from card management controls. */
+@media (max-width: 600px) {
+  .education-page .section-heading {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.85rem;
+  }
+  .education-page .section-heading > button { margin: 0; min-height: 2.75rem; }
+  .education-admin-entry { padding: 1rem; }
+  .education-card { display: grid; grid-template-columns: 3rem minmax(0, 1fr); gap: 0.75rem; }
+  .education-card .education-mark, .education-detail-heading .education-mark {
+    width: 3rem; height: 3rem; flex-basis: 3rem;
+  }
+  .education-card-copy { display: flex; flex-direction: column; align-items: flex-start; gap: 0.25rem; }
+  .education-card h3 { font-size: 1.1rem; line-height: 1.3; margin: 0; }
+  .education-card p, .education-card small { margin: 0; line-height: 1.45; }
+  .education-open {
+    margin: 0.25rem 0 0; padding: 0.3rem 0; min-height: 2rem;
+    background: transparent; font-size: 0.9rem;
+  }
+  .education-open::after { display: none; }
+  .education-card { cursor: pointer; }
+  .education-admin-entry > .education-status { display: inline-block; margin-top: 0.65rem; }
+  .education-admin-entry .education-entry-actions {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem; margin-top: 0.75rem;
+  }
+  .education-entry-actions button { min-width: 0; min-height: 2.75rem; padding: 0.5rem; }
+  .education-order-actions button { flex: 1; }
+  .modal-backdrop:has(.education-details) { padding: 0; align-items: end; }
+  .education-details {
+    width: 100%; max-height: 90dvh; border-radius: 1rem 1rem 0 0; overflow: hidden;
+  }
+  .education-details .modal-header { padding: 0.85rem 1rem; }
+  .education-details .modal-header .icon-button { min-width: 2.75rem; min-height: 2.75rem; }
+  .education-details .modal-content {
+    min-height: 0; overflow-y: auto; padding: 1rem 1rem calc(1rem + env(safe-area-inset-bottom));
+  }
+  .education-detail-heading { align-items: flex-start; gap: 0.75rem; }
+  .education-detail-heading > div:last-child { min-width: 0; overflow-wrap: anywhere; }
+  .education-detail-heading h3 { font-size: 1.15rem; line-height: 1.3; }
+  .education-detail-facts { gap: 0.5rem; margin: 1rem 0; }
+  .education-detail-facts > div { grid-template-columns: minmax(0, 1fr); gap: 0.2rem; }
+  .education-detail-facts dt { font-size: 0.85rem; }
+}

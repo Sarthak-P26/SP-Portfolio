@@ -2,7 +2,8 @@
 import { useEffect, useRef } from 'react';
 import useOverlayHistory from '../../shared/useOverlayHistory.js';
 const openDialogs = [];
-export default function Modal({ title, onClose, children, className = '', historyEntry = true }) {
+let originalBodyOverflow = '';
+export default function Modal({ title, onClose, children, className = '', historyEntry = true, suppressRestoreOutline = false }) {
   const panel = useRef(null);
   const close = useRef(onClose);
   close.current = onClose;
@@ -11,7 +12,7 @@ export default function Modal({ title, onClose, children, className = '', histor
     const element = panel.current;
     const previousFocus = document.activeElement;
     const keyboardFocus = previousFocus?.matches?.(':focus-visible');
-    const oldOverflow = document.body.style.overflow;
+    if (!openDialogs.length) originalBodyOverflow = document.body.style.overflow;
     openDialogs.push(element);
     document.body.style.overflow = 'hidden';
     element.querySelector('button')?.focus();
@@ -29,10 +30,10 @@ export default function Modal({ title, onClose, children, className = '', histor
     return () => {
       const index = openDialogs.indexOf(element);
       if (index >= 0) openDialogs.splice(index, 1);
-      document.body.style.overflow = oldOverflow;
+      if (!openDialogs.length) document.body.style.overflow = originalBodyOverflow;
       window.removeEventListener('keydown', onKeyDown);
       if (previousFocus?.isConnected) {
-        if (!keyboardFocus) {
+        if (!keyboardFocus || suppressRestoreOutline) {
           previousFocus.classList.add('restore-pointer-focus');
           previousFocus.addEventListener('blur', () => previousFocus.classList.remove('restore-pointer-focus'), { once: true });
         }
@@ -40,5 +41,5 @@ export default function Modal({ title, onClose, children, className = '', histor
       }
     };
   }, []);
-  return <div className="modal-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}><section ref={panel} className={`modal-panel ${className}`} role="dialog" aria-modal="true" aria-label={title}><header className="modal-header"><h2>{title}</h2><button type="button" className="icon-button" aria-label="Close dialog" onClick={onClose}>×</button></header><div className="modal-content">{children}</div></section></div>;
+  return <div className="modal-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}><section ref={panel} className={`modal-panel ${className}`} role="dialog" aria-modal="true" aria-label={title}><header className="modal-header"><h2>{title}</h2><button type="button" className="icon-button" aria-label="Close dialog" onClick={onClose}>×</button></header><div className="modal-content" tabIndex={className === 'education-editor' ? 0 : undefined}>{children}</div></section></div>;
 }

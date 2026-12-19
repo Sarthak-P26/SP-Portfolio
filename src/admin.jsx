@@ -11,6 +11,7 @@ const DemoPage = lazy(() => import('./admin/DemoPage.jsx'));
 const AboutPage = lazy(() => import('./admin/AboutPage.jsx'));
 const SkillsPage = lazy(() => import('./admin/SkillsPage.jsx'));
 const ProjectsPage = lazy(() => import('./admin/ProjectsPage.jsx'));
+const EducationPage = lazy(() => import('./admin/EducationPage.jsx'));
 function friendlyError(error) {
   if (error.code === 'auth/too-many-requests') return 'Too many attempts. Please wait a while and try again.';
   if (error.code === 'auth/network-request-failed') return 'Network problem. Check your internet connection and try again.';
@@ -75,7 +76,7 @@ function DashboardShell({ user, onLogOut }) {
     </aside>
     <section className="admin-main">
       <header className="top-bar">{!menuOpen && <button className="menu-button menu-toggle" aria-label="Open navigation" aria-expanded="false" onClick={() => setMenuOpen(true)}>☰</button>}<span>{user.email}</span><button onClick={logOut}>Log out</button></header>
-      <main className="page-content"><Suspense fallback={<p role="status">Loading page…</p>}>{route === 'demo' ? <DemoPage /> : route === 'about-links' ? <AboutPage /> : route === 'skills' ? <SkillsPage /> : ['projects', 'add-project'].includes(route) ? <ProjectsPage key={route} startAdding={route === 'add-project'} onCountChange={setProjectCount} /> : <h1>{activePage.name}</h1>}</Suspense></main>
+      <main className="page-content"><Suspense fallback={<p role="status">Loading page…</p>}>{route === 'demo' ? <DemoPage /> : route === 'about-links' ? <AboutPage /> : route === 'skills' ? <SkillsPage /> : route === 'education' ? <EducationPage /> : ['projects', 'add-project'].includes(route) ? <ProjectsPage key={route} startAdding={route === 'add-project'} onCountChange={setProjectCount} /> : <h1>{activePage.name}</h1>}</Suspense></main>
     </section>
   </div>;
 }
