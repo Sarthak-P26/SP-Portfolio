@@ -3,7 +3,8 @@ import React, { Component, lazy, Suspense, useCallback, useEffect, useRef, useSt
 import { createRoot } from 'react-dom/client';
 import { onAuthStateChanged, sendPasswordResetEmail, signInWithEmailAndPassword, signOut } from 'firebase/auth';
 import { auth } from './shared/firebase.js';
-import { clearReadCache, readPath } from './shared/db.js';
+import { clearReadCache, readPath, subscribePath } from './shared/db.js';
+import { newestMessageId } from './shared/messages.js';
 import useOverlayHistory from './shared/useOverlayHistory.js';
 import Modal from './admin/components/Modal.jsx';
 import './shared/styles.css';
@@ -14,19 +15,30 @@ const SkillsPage = lazy(() => import('./admin/SkillsPage.jsx'));
 const ProjectsPage = lazy(() => import('./admin/ProjectsPage.jsx'));
 const EducationPage = lazy(() => import('./admin/EducationPage.jsx'));
 const CertificatesPage = lazy(() => import('./admin/CertificatesPage.jsx'));
+const MessagesPage = lazy(() => import('./admin/MessagesPage.jsx'));
 function friendlyError(error) {
   if (error.code === 'auth/too-many-requests') return 'Too many attempts. Please wait a while and try again.';
   if (error.code === 'auth/network-request-failed') return 'Network problem. Check your internet connection and try again.';
   if (['auth/invalid-credential', 'auth/invalid-email', 'auth/user-not-found', 'auth/wrong-password'].includes(error.code)) return 'Email or password is incorrect.';
   return 'Something went wrong. Please try again.';
 }
+function NewMessageNotice({ notice, onOpen, onDismiss }) {
+  useEffect(() => {
+    const timeout = window.setTimeout(onDismiss, 6000);
+    return () => window.clearTimeout(timeout);
+  }, [notice.id, onDismiss]);
+  return <button type="button" className="new-message-notice" onClick={() => onOpen(notice.id)} aria-label={`New message from ${notice.name}. Open message.`}>
+    <span className="new-message-notice-label">New message</span>
+    <strong>{notice.name}</strong>
+    <span className="new-message-notice-preview">{notice.subject || notice.preview}</span>
+  </button>;
+}
 
 const adminPages = [
   { name: 'Dashboard', route: 'dashboard' }, { name: 'Projects', route: 'projects', count: 0 },
   { name: 'Add Project', route: 'add-project' }, { name: 'Skills', route: 'skills' },
   { name: 'Education', route: 'education' }, { name: 'Certificates', route: 'certificates', count: 0 },
-  { name: 'Messages', route: 'messages', count: 0 }, { name: 'About & Links', route: 'about-links' },
-  { name: 'Settings', route: 'settings' }
+  { name: 'Messages', route: 'messages', count: 0 }, { name: 'About & Links', route: 'about-links' }
 ];
 
 function getCurrentRoute() {
@@ -50,6 +62,16 @@ function DashboardShell({ user, onLogOut }) {
   }, [menuOpen]);
   const [projectCount, setProjectCount] = useState(0);
   const [certificateCount, setCertificateCount] = useState(0);
+  const [unreadMessageCount, setUnreadMessageCount] = useState(0);
+  const [newMessageIds, setNewMessageIds] = useState([]);
+  const [messageNotification, setMessageNotification] = useState('');
+  const [focusMessageId, setFocusMessageId] = useState('');
+  const knownMessageIds = useRef(null);
+  const messagesById = useRef(new Map());
+  const clearNewMessage = useCallback(id => setNewMessageIds(current => current.filter(messageId => messageId !== id)), []);
+  const highlightUnreadMessage = useCallback(id => setNewMessageIds(current => current.includes(id) ? current : [...current, id]), []);
+  const clearFocusMessage = useCallback(() => setFocusMessageId(''), []);
+  const dismissMessageNotification = useCallback(() => setMessageNotification(''), []);
   useEffect(() => {
     function updateRoute() {
       const next = getCurrentRoute();
@@ -66,6 +88,30 @@ function DashboardShell({ user, onLogOut }) {
     if (!window.location.hash) window.location.hash = '/dashboard';
     return () => window.removeEventListener('hashchange', updateRoute);
   }, []);
+  useEffect(() => subscribePath('messages', value => {
+    const entries = Object.entries(value || {}).map(([id, message]) => ({ ...message, id }));
+    messagesById.current = new Map(entries.map(message => [message.id, message]));
+    const currentIds = new Set(entries.map(message => message.id));
+    let arrivals = [];
+    if (knownMessageIds.current === null) {
+      knownMessageIds.current = currentIds;
+      setNewMessageIds(entries.filter(message => !message.read).map(message => message.id));
+    }
+    else {
+      arrivals = entries.filter(message => !knownMessageIds.current.has(message.id));
+      knownMessageIds.current = currentIds;
+    }
+    const unreadIds = new Set(entries.filter(message => !message.read).map(message => message.id));
+    setNewMessageIds(current => [...new Set([
+      ...current.filter(id => unreadIds.has(id)),
+      ...arrivals.filter(message => !message.read).map(message => message.id)
+    ])]);
+    setUnreadMessageCount(unreadIds.size);
+    if (arrivals.length) {
+      const newest = [...arrivals].sort((a, b) => Number(b.createdAt || 0) - Number(a.createdAt || 0))[0];
+      setMessageNotification({ id: newest.id, name: newest.name || 'Visitor', subject: newest.subject || '', preview: String(newest.message || '').replace(/\s+/g, ' ').trim().slice(0, 90) });
+    }
+  }), []);
   useEffect(() => {
     function warnBeforeUnload(event) {
       if (!certificateDirty.current) return;
@@ -94,6 +140,16 @@ function DashboardShell({ user, onLogOut }) {
     if (target === 'logout') onLogOut();
     else window.location.hash = `/${target}`;
   }
+  function openMessages(messageId) {
+    setMessageNotification('');
+    const targetMessageId = messageId || newestMessageId([...messagesById.current.values()], newMessageIds);
+    if (targetMessageId) setFocusMessageId(targetMessageId);
+    if (certificateDirty.current && routeRef.current !== 'messages') {
+      setPendingNavigation('messages');
+      return;
+    }
+    if (routeRef.current !== 'messages') window.location.hash = '/messages';
+  }
 
   return <div className="admin-layout">
     {menuOpen && <button className="sidebar-backdrop" aria-label="Close navigation" onClick={() => setMenuOpen(false)} />}
@@ -108,15 +164,16 @@ function DashboardShell({ user, onLogOut }) {
               event.preventDefault(); setMenuOpen(false); setPendingNavigation(page.route);
             }
           }} className={route === page.route ? 'nav-link active' : 'nav-link'} aria-current={route === page.route ? 'page' : undefined}>
-          <span>{page.name}</span>{page.count !== undefined && <span className="count-badge">{page.route === 'projects' ? projectCount : page.route === 'certificates' ? certificateCount : page.count}</span>}
+          <span>{page.name}</span>{page.count !== undefined && <span className="count-badge">{page.route === 'projects' ? projectCount : page.route === 'certificates' ? certificateCount : page.route === 'messages' ? unreadMessageCount : page.count}</span>}
         </a>)}
       </nav>
       <button className="sidebar-logout" onClick={logOut}>Logout</button>
     </aside>
     <section className="admin-main">
-      <header className="top-bar">{!menuOpen && <button className="menu-button menu-toggle" aria-label="Open navigation" aria-expanded="false" onClick={() => setMenuOpen(true)}>☰</button>}<span>{user.email}</span><button onClick={logOut}>Log out</button></header>
-      <main className="page-content"><Suspense fallback={<p role="status">Loading page…</p>}>{route === 'demo' ? <DemoPage /> : route === 'about-links' ? <AboutPage /> : route === 'skills' ? <SkillsPage /> : route === 'education' ? <EducationPage /> : route === 'certificates' ? <CertificatesPage onCountChange={setCertificateCount} onDirtyChange={setCertificateDirty} /> : ['projects', 'add-project'].includes(route) ? <ProjectsPage key={route} startAdding={route === 'add-project'} onCountChange={setProjectCount} /> : <h1>{activePage.name}</h1>}</Suspense></main>
+      <header className="top-bar">{!menuOpen && <button className="menu-button menu-toggle" aria-label="Open navigation" aria-expanded="false" onClick={() => setMenuOpen(true)}>☰</button>}<span>{user.email}</span><button type="button" className={`message-notification-button${newMessageIds.length ? ' has-new' : ''}`} aria-label={`Open messages${unreadMessageCount ? `, ${unreadMessageCount} unread` : ''}`} title="Messages" onClick={() => openMessages()}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" /></svg>{unreadMessageCount > 0 && <span className="message-notification-badge">{unreadMessageCount}</span>}</button><button onClick={logOut}>Log out</button></header>
+      <main className="page-content"><Suspense fallback={<p role="status">Loading page…</p>}>{route === 'demo' ? <DemoPage /> : route === 'about-links' ? <AboutPage /> : route === 'skills' ? <SkillsPage /> : route === 'education' ? <EducationPage /> : route === 'certificates' ? <CertificatesPage onCountChange={setCertificateCount} onDirtyChange={setCertificateDirty} /> : route === 'messages' ? <MessagesPage onUnreadCountChange={setUnreadMessageCount} newMessageIds={newMessageIds} onMessageRead={clearNewMessage} onMessageUnread={highlightUnreadMessage} focusMessageId={focusMessageId} onMessageFocused={clearFocusMessage} /> : ['projects', 'add-project'].includes(route) ? <ProjectsPage key={route} startAdding={route === 'add-project'} onCountChange={setProjectCount} /> : <h1>{activePage.name}</h1>}</Suspense></main>
     </section>
+    {messageNotification && <NewMessageNotice notice={messageNotification} onOpen={openMessages} onDismiss={dismissMessageNotification} />}
     {pendingNavigation && <Modal title="Leave certificate editor?" historyEntry={false} onClose={() => setPendingNavigation(null)}>
       <p>Your certificate has unsaved changes. Stay to finish editing, or discard them and leave.</p>
       <div className="button-row"><button type="button" className="secondary-action" onClick={() => setPendingNavigation(null)}>Keep editing</button>

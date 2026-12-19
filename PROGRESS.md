@@ -5,7 +5,16 @@
 - Stage 12 includes Certificates management and a shared Technology library for Projects, Certificates and Skills. Custom technology entries remain private unless added to public Skills.
 - Certificate details follow Education’s information-first layout. On phones the dialog is a scrolling bottom sheet with Verify near the top, a certificate preview and icon-only credential ID copy. Sarthak confirmed the phone layout is good.
 - Unsaved certificate edits warn before switching sections or logging out. Education uses “Unpublished” for hidden entries and “Hidden from portfolio” when its degree image is not shown.
-- `npm test` passes 37 tests and `npm run build` succeeds with the existing large-chunk warning. Live database workflows remain for manual verification. Stage 12 is complete; discuss the next stage before implementation.
+- Removed the unused Settings item from the admin navigation; there is no settings page functionality yet.
+- Stage 13 Messages is implemented in code: the public page has a responsive contact form and the signed-in admin has a live inbox with search, All/Unread/Read/Important filters and confirmed deletion. Messages use `/messages/<id>`.
+- The latest Messages display is a simple single-column list at every size. Each entry shows sender/email, then subject, message, then the existing read/unread, important and delete actions. Entries have separated borders and a subtle hover state; action buttons align to the right. The title, counts, search and filter controls are unchanged. This revision is uncommitted and awaits Sarthak's review.
+- Unread messages stay highlighted across navigation and reloads. New arrivals trigger a compact clickable sender/subject preview from any admin section; the top-bar bell opens Messages and focuses the newest unread message by timestamp, independent of database entry order. The initial load highlights unread messages without generating a new-arrival notice. Marking a message read clears its highlight.
+- Clicking or keyboard-activating an unread message marks it read. Clicks on its action buttons keep their own behavior and do not trigger the message-level read action.
+- Marking a message unread updates its read state and visual highlight immediately after save. The top-bar bell navigates to Messages and focuses the latest highlighted message.
+- Message actions now have clearer visual hierarchy: the importance control uses a quiet blue tint and Delete has a subtle red border.
+- Removed the redundant total/unread count pills from the Messages heading; the filter tabs retain their counts. The compact new-message preview sits behind the mobile navigation drawer/backdrop so it cannot cover the menu.
+- Database rules were intentionally left unchanged at Sarthak's request. Current rules reject visitor message submissions, and the broad existing public read rule does not protect message contents. Sarthak will update rules after this implementation; end-to-end public submission must be tested after that.
+- The notification-target ordering helper has a focused test; `npm test` passes 43 tests. `npm run build` succeeds with a non-blocking large-chunk warning for the 504.60 kB minified `styles-FFwyIgtu.js` chunk (125.62 kB gzip). Browser/responsive and Firebase end-to-end behavior still need manual verification; public submission also depends on the future rules change. Stage 13 is not yet closed or committed.
 
 ## Stage history
 
@@ -76,12 +85,22 @@
 - Education uses “Unpublished” for unpublished records and “Hidden from portfolio” when a degree certificate is not shown.
 - 37 automated tests and the production build pass. Sarthak checked the phone certificate layout and confirmed it looks good. Live database workflows remain for manual verification.
 
+### Stage 13 — Public contact form and admin inbox (in progress)
+- Added a responsive public Get in touch form with name, email, optional subject and message fields, validation, double-submit protection and status feedback.
+- Added visitor message records at `/messages/<id>` with name, email, subject, message, server timestamp and unread flag.
+- Added a live admin Messages inbox with total/unread counts, search, read-state filters, newest-first ordering, email copy, read/unread controls and confirmed deletion. The navigation badge shows the unread count.
+- Redesigned only the message display as a simple single-column list at every size. Each entry shows sender/email, subject, message body and then the existing read/unread, important and delete actions. Copy and timestamp remain beside sender details. The heading, count badges, search and filters were left untouched.
+- Added message validation, ordering and read/search/filter tests. Current automated checks: 42 tests pass and production build succeeds with the existing large-chunk warning.
+- Database rules have not been changed. Current rules disallow visitor writes, so public submission will be rejected until Sarthak updates them. The current root public-read permission also means message privacy is not secured until the rules are replaced. Do not use sensitive real messages before that change.
+- Remaining: Sarthak reviews the display on desktop and phone, updates database rules, then verifies public submission, visitor read denial, admin live sync and message actions. Stage 13 remains open; do not commit until asked.
+
 ## Files
 
 - src/admin/EducationPage.jsx — Education editor and management.
 - src/shared/education.js, EducationCard.jsx and PortfolioEducation.jsx — Validation and compact public presentation.
 - tests/education.test.js — Education validation and display tests.
 - src/admin/CertificatesPage.jsx and src/shared/certificates.js — Certificate management and validation.
+- src/admin/MessagesPage.jsx, src/shared/ContactForm.jsx and src/shared/messages.js — Admin inbox, public contact form and message validation/normalization.
 - src/admin/components/TechnologyPicker.jsx, TechnologyLibrary.jsx and src/shared/technologyCatalog.js — Shared technology suggestions and private catalog.
 - tests/certificates.test.js — Certificate validation and data tests.
 
@@ -113,6 +132,7 @@
 - /certificates/<id> — Certificate details, linked skill IDs, publication status and order.
 - /certificateMedia/<id>/logo and /certificateMedia/<id>/image — Full certificate artwork.
 - /technologyLibrary/<id> — Private custom technology names and icon data for shared picker suggestions.
+- /messages/<id> — Visitor-submitted contact fields, server timestamp and unread flag. Access depends on a future database rules update; current rules do not safely isolate this path.
 - /projects/<id> — Name, summary, description, problem, solution, technologies, technologyIcons, demoUrl, sourceUrl, published, featured, order and updatedAt.
 - /projects/<id>/logo, screenshots, architectureImages and workflowImages — Project artwork and ordered image entries with captions. Older architecture and workflow fields can still be read.
 - /projects/<id>/features and videoUrl — Feature lines and optional hosted video. Older videoFile data is supported.

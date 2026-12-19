@@ -1,10 +1,13 @@
 // Wraps Firebase Realtime Database operations and returns friendly errors.
-import { ref, get, set, push, remove, update } from 'firebase/database';
+import { ref, get, set, push, remove, update, onValue } from 'firebase/database';
 import { database } from './firebase.js';
 import { createReadCache } from './readCache.js';
 const readCache = createReadCache();
 export function clearReadCache() { readCache.clear(); }
 export function cachedPath(path) { return readCache.peek(path); }
+export function subscribePath(path, onData, onError) {
+  return onValue(ref(database, path), snapshot => onData(snapshot.val()), error => onError?.(friendlyDatabaseError(error)));
+}
 export function primeProjects(projects) {
   const data = Object.fromEntries(projects.map(({ id, ...project }) => [id, project]));
   readCache.prime('projects', { data, error: null });

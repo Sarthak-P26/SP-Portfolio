@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client';
 import { readPath } from './shared/db.js';
 import LinkIcon from './admin/components/LinkIcon.jsx';
 import { resumeDestination } from './shared/publicResume.js';
+import ContactForm from './shared/ContactForm.jsx';
 import './shared/styles.css';
 const PortfolioProjects = lazy(() => import('./shared/PortfolioProjects.jsx'));
 const PortfolioEducation = lazy(() => import('./shared/PortfolioEducation.jsx'));
@@ -63,6 +64,7 @@ function PublicPage() {
     ? [...links, { type: 'Resume', label: 'Resume', url: '' }] : links;
   return <main><h1>Portfolio site</h1><nav className="public-links" aria-label="Social links">{publicLinks.filter(link => link.type !== 'Resume' || activeResume).map((link, index) => <a key={`${link.type}-${link.url}-${index}`} href={link.type === 'Resume' ? activeResume : link.url} onClick={link.type === 'Resume' ? openResume : undefined} target="_blank" rel="noreferrer"><LinkIcon link={link} /><span>{link.label || link.type}</span></a>)}</nav>
     {resumeMessage && <p role="status">{resumeMessage} {resumeFallback && <a href={resumeFallback} target="_blank" rel="noreferrer">Open resume</a>}</p>}
+    <ContactForm />
     <Suspense fallback={null}><PortfolioProjects projects={projects} /><PortfolioEducation /></Suspense></main>;
 }
 
