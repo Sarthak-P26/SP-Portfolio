@@ -18,8 +18,8 @@ function EducationReview({ draft, certificate }) {
     ['Degree', draft.degree], ['Branch', draft.branch],
     ['Dates', educationDateRange(draft) && `${educationDateRange(draft)}${draft.status === 'studying' && draft.completionDate ? ' (expected)' : ''}`],
     ['Academic progress', educationLabel(draft)], ['Description', draft.description],
-    ['Portfolio visibility', draft.published ? 'Published when saved' : 'Admin only'],
-    ['Certificate visibility', draft.hasCertificate ? (draft.showCertificate ? 'Show in portfolio details' : 'Admin only') : 'No certificate selected']
+    ['Portfolio visibility', draft.published ? 'Published when saved' : 'Unpublished'],
+    ['Certificate visibility', draft.hasCertificate ? (draft.showCertificate ? 'Show in portfolio details' : 'Hidden from portfolio') : 'No certificate selected']
   ];
   return <>
     <p className="field-hint">Check these details before saving. Public themes will use this information in their own layouts.</p>
@@ -226,7 +226,7 @@ export default function EducationPage() {
       <button type="button" onClick={load}>Try again</button></div> : !entries.length ? <p>No education entries yet.</p> :
       <div className="education-list">{entries.map((entry, index) => <div className="education-admin-entry" key={entry.id}>
         <EducationCard entry={entry} admin />
-        <small className={`education-status ${entry.published ? 'published' : ''}`}>{entry.published ? 'Published' : 'Admin only'}</small>
+        <small className={`education-status ${entry.published ? 'published' : ''}`}>{entry.published ? 'Published' : 'Unpublished'}</small>
         <div className="button-row education-entry-actions">
           <button type="button" disabled={busy} onClick={() => setEditor(entry)}>Edit</button>
           <button type="button" className="secondary-action" disabled={busy} onClick={() => publish(entry)}>{entry.published ? 'Unpublish' : 'Publish'}</button>

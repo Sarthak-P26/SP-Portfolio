@@ -4,7 +4,8 @@ import TextField from './components/TextField.jsx';
 import TextArea from './components/TextArea.jsx';
 import ImagePicker, { prepareScreenshot } from './components/ImagePicker.jsx';
 import { readPath } from '../shared/db.js';
-import { technologyLogos, TechnologyIcon } from '../shared/technologies.jsx';
+import { TechnologyPicker, technologyOptions, technologyChoice } from './components/TechnologyPicker.jsx';
+import { libraryOptions } from './components/TechnologyLibrary.jsx';
 import { moveGalleryItem, moveGalleryTo, cleanGallery } from '../shared/projectMedia.js';
 import { projectVisibility, visibilityFlags } from '../shared/projectVisibility.js';
 import { readProjectDraft, removeProjectDraft, saveDraftMedia, saveDraftText } from './projectDraftStore.js';
@@ -201,10 +202,10 @@ function ProjectEditor({ project, onSave, onCancel, busy, draftKey, recovery }) 
 
   useEffect(() => {
     let active = true;
-    readPath('skills').then(result => {
+    Promise.all([readPath('skills'), readPath('technologyLibrary')]).then(([result, library]) => {
       if (!active) return;
-      if (result.error) { setSkillsError('Could not load Skills suggestions. You can still type a technology.'); return; }
-      const items = Object.values(result.data || {}).flatMap(group => Object.values(group.items || {}));
+      if (result.error || library.error) setSkillsError('Some suggestions could not be loaded. You can still type a technology.');
+      const items = [...Object.values(result.data || {}).flatMap(group => Object.values(group.items || {})), ...libraryOptions(library.data)];
       const unique = new Map();
       items.forEach(item => {
         if (item.name?.trim() && !unique.has(item.name.trim().toLowerCase())) unique.set(item.name.trim().toLowerCase(), item);
@@ -215,22 +216,10 @@ function ProjectEditor({ project, onSave, onCancel, busy, draftKey, recovery }) 
   }, []);
 
   const selectedTechnologies = draft.technologies.split(',').map(item => item.trim()).filter(Boolean);
-  const availableSkills = [...skills, ...Object.keys(technologyLogos)
-    .filter(name => !skills.some(skill => skill.name.toLowerCase() === name.toLowerCase()))
-    .map(name => ({ name }))];
-  const suggestions = technologyQuery.trim() ? availableSkills.filter(skill =>
-    skill.name.toLowerCase().includes(technologyQuery.trim().toLowerCase()) &&
-    !selectedTechnologies.some(name => name.toLowerCase() === skill.name.toLowerCase())
-  ).slice(0, 8) : [];
-
-  function addTechnology(value) {
-    const name = value.trim().replace(/,/g, '');
-    if (!name) return;
-    if (!selectedTechnologies.some(item => item.toLowerCase() === name.toLowerCase())) {
-      change('technologies', [...selectedTechnologies, name].join(', '));
-    }
-    setTechnologyQuery('');
-  }
+  const availableSkills = technologyOptions([...skills, ...(project?.technologyIcons || [])]
+    .map(skill => ({ ...skill, key: skill.name })));
+  const selectedKeys = selectedTechnologies.map(name =>
+    availableSkills.find(skill => skill.name.toLowerCase() === name.toLowerCase())?.key || `custom:${name}`);
 
   function change(field, value) {
     setDraft(current => ({ ...current, [field]: value }));
@@ -315,35 +304,13 @@ function ProjectEditor({ project, onSave, onCancel, busy, draftKey, recovery }) 
     </FormSection>
     <FormSection title="Technologies and key features" description="Choose logos and list the main features">
     <div className="project-technologies">
-      <TextField label="Technologies" value={technologyQuery} hint="Type to find a saved skill, or add a new technology."
-        error={errors.technologies} onChange={event => setTechnologyQuery(event.target.value)}
-        onKeyDown={event => {
-          if (event.key === 'Enter' || event.key === ',') { event.preventDefault(); addTechnology(technologyQuery); }
+      <TechnologyPicker label="Technologies" options={availableSkills} selected={selectedKeys}
+        query={technologyQuery} onQueryChange={setTechnologyQuery} error={errors.technologies}
+        onChange={keys => {
+          change('technologies', keys.map(key => technologyChoice(key, availableSkills)?.name).filter(Boolean).join(', '));
+          setTechnologyQuery('');
         }} />
       {skillsError && <small className="field-hint">{skillsError}</small>}
-      <details className="technology-browser"><summary>Browse technology logos</summary>
-        <div className="technology-chips">{availableSkills.filter(skill => !selectedTechnologies.some(name => name.toLowerCase() === skill.name.toLowerCase())).map(skill =>
-          <button type="button" className="secondary-action" key={skill.name} onClick={() => addTechnology(skill.name)}>
-            <TechnologyIcon name={skill.name} iconData={skill.iconData} /> {skill.name}
-          </button>)}</div>
-      </details>
-      {!!suggestions.length && <ul className="technology-suggestions">{suggestions.map(skill =>
-        <li key={skill.name}><button type="button" className="secondary-action" onClick={() => addTechnology(skill.name)}>
-          <TechnologyIcon name={skill.name} iconData={skill.iconData} />{skill.name}
-        </button></li>)}</ul>}
-      {technologyQuery.trim() && !availableSkills.some(skill => skill.name.toLowerCase() === technologyQuery.trim().toLowerCase()) &&
-        <button type="button" className="secondary-action" onClick={() => addTechnology(technologyQuery)}>Add “{technologyQuery.trim()}”</button>}
-      <div className="selected-technologies">
-      <strong>Selected technologies</strong>
-      {selectedTechnologies.length === 0 && <small>No technologies selected yet.</small>}
-      <div className="technology-chips">{selectedTechnologies.map((name, index) => {
-        const skill = skills.find(item => item.name.toLowerCase() === name.toLowerCase());
-        const savedIcon = project?.technologyIcons?.find(item => item.name.toLowerCase() === name.toLowerCase())?.iconData;
-        return <span className="technology-chip" key={name}>
-          <TechnologyIcon name={name} iconData={skill?.iconData || savedIcon} />{name}
-          <button type="button" aria-label={`Remove ${name}`} onClick={() => change('technologies', selectedTechnologies.filter((_, i) => i !== index).join(', '))}>×</button>
-        </span>;
-      })}</div></div>
     </div>
     <TextArea label="Key features" value={draft.features} onChange={event => change('features', event.target.value)}
       hint="Enter one feature per line. Each line appears as a separate feature." />

@@ -9,6 +9,9 @@ import CustomIconPicker from './components/CustomIconPicker.jsx';
 import Toast from './components/Toast.jsx';
 import SkillActions from './components/SkillActions.jsx';
 import { nextOrder } from '../shared/nextOrder.js';
+import { TechnologyIcon } from '../shared/technologies.jsx';
+import { TechnologyPicker, technologyOptions } from './components/TechnologyPicker.jsx';
+import TechnologyLibrary from './components/TechnologyLibrary.jsx';
 
 function sortGroups(data) {
   return Object.entries(data || {}).map(([id, group]) => ({ ...group, id, items: Object.entries(group.items || {}).map(([itemId, item]) => ({ ...item, id: itemId })).sort((a, b) => (a.order || 0) - (b.order || 0)) })).sort((a, b) => (a.order || 0) - (b.order || 0));
@@ -22,6 +25,7 @@ export default function SkillsPage() {
   const [confirm, setConfirm] = useState(null);
   const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState(null);
+  const [libraryItems, setLibraryItems] = useState([]);
   useEffect(() => { readPath('skills').then(result => { if (result.error) setToast({ type: 'error', message: result.error }); else setGroups(sortGroups(result.data)); setLoading(false); }); }, []);
   function notify(type, message) { setToast({ type, message }); }
   function openGroup(group = null) { setGroupName(group?.name || ''); setModal({ type: 'group', group }); }
@@ -136,7 +140,7 @@ export default function SkillsPage() {
       </header>
       {group.items.length === 0 ? <p>No skills in this group.</p> : <ul className="skill-list">{group.items.map((skill, index) => <li key={skill.id}>
         <div className="skill-item-info">
-          {skill.iconData ? <img className="skill-icon" src={skill.iconData} alt="" /> : <span className="skill-icon skill-letter" aria-hidden="true">{skill.name.trim().charAt(0).toUpperCase()}</span>}
+          <span className="skill-icon"><TechnologyIcon name={skill.name} iconData={skill.iconData} /></span>
           <div className="skill-item-copy"><strong>{skill.name}</strong>{skill.note && <small>{skill.note}</small>}{(!skill.published || !group.published) && <small className="visibility-label">{!skill.published ? 'Hidden from site' : 'Hidden by group'}</small>}</div>
         </div>
         <div className="skill-row-actions"><button className="secondary-action" type="button" aria-label={`Edit ${skill.name}`} onClick={() => openSkill(group, skill)}>Edit</button>
@@ -150,8 +154,14 @@ export default function SkillsPage() {
       </li>)}</ul>}
       <button className="secondary-action skill-add" type="button" onClick={() => openSkill(group)}>+ Add skill</button>
     </article>)}</div>}
+    <details className="technology-library-section"><summary>Technology library</summary>
+      <TechnologyLibrary onOptionsChange={setLibraryItems} />
+    </details>
     {modal?.type === 'group' && <Modal title={modal.group ? 'Rename group' : 'Add group'} onClose={() => setModal(null)}><form onSubmit={saveGroup}><TextField label="Group name" value={groupName} onChange={event => setGroupName(event.target.value)} required hint="For example: Programming Languages." /><div className="button-row"><button type="submit" disabled={busy}>{busy ? 'Saving…' : 'Save group'}</button><button type="button" className="secondary-action" onClick={() => setModal(null)}>Cancel</button></div></form></Modal>}
-    {modal?.type === 'skill' && <Modal title={modal.skill ? 'Edit skill' : 'Add skill'} onClose={() => setModal(null)}><form onSubmit={saveSkill}><TextField label="Skill name" value={skillDraft.name} onChange={event => setSkillDraft(current => ({ ...current, name: event.target.value }))} required hint="Name is required." /><TextField label="Note (optional)" value={skillDraft.note} onChange={event => setSkillDraft(current => ({ ...current, note: event.target.value.replace(/[\r\n]+/g, ' ') }))} hint="One line about what you built with it, up to 20 words." /><details className="skill-optional"><summary>Custom icon (optional)</summary><p>Icons appear beside the skill name. Upload one here to replace the letter badge.</p><CustomIconPicker value={skillDraft.iconData} onChange={iconData => setSkillDraft(current => ({ ...current, iconData }))} /></details><TextField label="Order number" type="number" value={skillDraft.order} onChange={event => setSkillDraft(current => ({ ...current, order: event.target.value }))} hint="Smaller numbers appear first." /><div className="form-field"><label htmlFor="skill-group-select">Group</label><select id="skill-group-select" value={skillDraft.groupId} onChange={event => setSkillDraft(current => ({ ...current, groupId: event.target.value }))}><option value="">Default Skills group</option>{groups.map(group => <option value={group.id} key={group.id}>{group.name}</option>)}</select></div><Toggle label="Show skill on public site" checked={skillDraft.published} onChange={event => setSkillDraft(current => ({ ...current, published: event.target.checked }))} hint="The group must also be visible for this skill to appear." /><div className="button-row"><button type="submit" disabled={busy}>{busy ? 'Saving…' : 'Save skill'}</button><button type="button" className="secondary-action" onClick={() => setModal(null)}>Cancel</button></div></form></Modal>}
+    {modal?.type === 'skill' && <Modal title={modal.skill ? 'Edit skill' : 'Add skill'} onClose={() => setModal(null)}><form onSubmit={saveSkill}><TechnologyPicker label="Skill name" options={technologyOptions(libraryItems)} single
+        query={skillDraft.name} onQueryChange={name => setSkillDraft(current => ({ ...current, name }))} />
+      {skillDraft.name.trim() && <span className="certificate-skill-name"><TechnologyIcon name={skillDraft.name.trim()} iconData={skillDraft.iconData} />{skillDraft.name}</span>}
+      <TextField label="Note (optional)" value={skillDraft.note} onChange={event => setSkillDraft(current => ({ ...current, note: event.target.value.replace(/[\r\n]+/g, ' ') }))} hint="One line about what you built with it, up to 20 words." /><details className="skill-optional"><summary>Custom icon (optional)</summary><p>Icons appear beside the skill name. Upload one here to replace the letter badge.</p><CustomIconPicker value={skillDraft.iconData} onChange={iconData => setSkillDraft(current => ({ ...current, iconData }))} /></details><TextField label="Order number" type="number" value={skillDraft.order} onChange={event => setSkillDraft(current => ({ ...current, order: event.target.value }))} hint="Smaller numbers appear first." /><div className="form-field"><label htmlFor="skill-group-select">Group</label><select id="skill-group-select" value={skillDraft.groupId} onChange={event => setSkillDraft(current => ({ ...current, groupId: event.target.value }))}><option value="">Default Skills group</option>{groups.map(group => <option value={group.id} key={group.id}>{group.name}</option>)}</select></div><Toggle label="Show skill on public site" checked={skillDraft.published} onChange={event => setSkillDraft(current => ({ ...current, published: event.target.checked }))} hint="The group must also be visible for this skill to appear." /><div className="button-row"><button type="submit" disabled={busy}>{busy ? 'Saving…' : 'Save skill'}</button><button type="button" className="secondary-action" onClick={() => setModal(null)}>Cancel</button></div></form></Modal>}
     {confirm && <ConfirmDialog title={confirm.type === 'group' ? 'Delete skill group?' : 'Delete skill?'} description={confirm.type === 'group' ? `This will delete “${confirm.group.name}” and its ${confirm.group.items.length} skill${confirm.group.items.length === 1 ? '' : 's'}. This cannot be undone.` : `Delete “${confirm.skill.name}”? This cannot be undone.`} onCancel={() => setConfirm(null)} onConfirm={deleteConfirmed} />}
     <Toast type={toast?.type} message={toast?.message} onClose={() => setToast(null)} />
   </section>;

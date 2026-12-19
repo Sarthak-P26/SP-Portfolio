@@ -1,10 +1,11 @@
 // Provides the admin sign-in page and a placeholder dashboard after authentication.
-import React, { Component, lazy, Suspense, useEffect, useState } from 'react';
+import React, { Component, lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { onAuthStateChanged, sendPasswordResetEmail, signInWithEmailAndPassword, signOut } from 'firebase/auth';
 import { auth } from './shared/firebase.js';
 import { clearReadCache, readPath } from './shared/db.js';
 import useOverlayHistory from './shared/useOverlayHistory.js';
+import Modal from './admin/components/Modal.jsx';
 import './shared/styles.css';
 
 const DemoPage = lazy(() => import('./admin/DemoPage.jsx'));
@@ -12,6 +13,7 @@ const AboutPage = lazy(() => import('./admin/AboutPage.jsx'));
 const SkillsPage = lazy(() => import('./admin/SkillsPage.jsx'));
 const ProjectsPage = lazy(() => import('./admin/ProjectsPage.jsx'));
 const EducationPage = lazy(() => import('./admin/EducationPage.jsx'));
+const CertificatesPage = lazy(() => import('./admin/CertificatesPage.jsx'));
 function friendlyError(error) {
   if (error.code === 'auth/too-many-requests') return 'Too many attempts. Please wait a while and try again.';
   if (error.code === 'auth/network-request-failed') return 'Network problem. Check your internet connection and try again.';
@@ -22,7 +24,7 @@ function friendlyError(error) {
 const adminPages = [
   { name: 'Dashboard', route: 'dashboard' }, { name: 'Projects', route: 'projects', count: 0 },
   { name: 'Add Project', route: 'add-project' }, { name: 'Skills', route: 'skills' },
-  { name: 'Education', route: 'education' }, { name: 'Certificates', route: 'certificates' },
+  { name: 'Education', route: 'education' }, { name: 'Certificates', route: 'certificates', count: 0 },
   { name: 'Messages', route: 'messages', count: 0 }, { name: 'About & Links', route: 'about-links' },
   { name: 'Settings', route: 'settings' }
 ];
@@ -34,6 +36,10 @@ function getCurrentRoute() {
 
 function DashboardShell({ user, onLogOut }) {
   const [route, setRoute] = useState(getCurrentRoute);
+  const routeRef = useRef(route);
+  const certificateDirty = useRef(false);
+  const [pendingNavigation, setPendingNavigation] = useState(null);
+  const setCertificateDirty = useCallback(value => { certificateDirty.current = value; }, []);
   const [menuOpen, setMenuOpen] = useState(false);
   useOverlayHistory(menuOpen, () => setMenuOpen(false));
   useEffect(() => {
@@ -43,22 +49,50 @@ function DashboardShell({ user, onLogOut }) {
     return () => window.removeEventListener('keydown', closeOnEscape);
   }, [menuOpen]);
   const [projectCount, setProjectCount] = useState(0);
+  const [certificateCount, setCertificateCount] = useState(0);
   useEffect(() => {
     function updateRoute() {
-      setRoute(getCurrentRoute()); setMenuOpen(false);
+      const next = getCurrentRoute();
+      if (certificateDirty.current && next !== routeRef.current) {
+        window.history.replaceState(window.history.state, '', `#/${routeRef.current}`);
+        setPendingNavigation(next);
+        setMenuOpen(false);
+        return;
+      }
+      routeRef.current = next;
+      setRoute(next); setMenuOpen(false);
     }
     window.addEventListener('hashchange', updateRoute);
     if (!window.location.hash) window.location.hash = '/dashboard';
     return () => window.removeEventListener('hashchange', updateRoute);
   }, []);
   useEffect(() => {
+    function warnBeforeUnload(event) {
+      if (!certificateDirty.current) return;
+      event.preventDefault(); event.returnValue = '';
+    }
+    window.addEventListener('beforeunload', warnBeforeUnload);
+    return () => window.removeEventListener('beforeunload', warnBeforeUnload);
+  }, []);
+  useEffect(() => {
     readPath('projects').then(result => {
       if (!result.error) setProjectCount(Object.keys(result.data || {}).length);
+    });
+    readPath('certificates').then(result => {
+      if (!result.error) setCertificateCount(Object.keys(result.data || {}).length);
     });
   }, []);
   const activePage = adminPages.find(page => page.route === route) || { name: 'Component demo' };
   function logOut() {
-    onLogOut();
+    if (certificateDirty.current) setPendingNavigation('logout');
+    else onLogOut();
+  }
+  function navigateAway() {
+    const target = pendingNavigation;
+    certificateDirty.current = false;
+    setPendingNavigation(null);
+    if (target === 'logout') onLogOut();
+    else window.location.hash = `/${target}`;
   }
 
   return <div className="admin-layout">
@@ -68,16 +102,26 @@ function DashboardShell({ user, onLogOut }) {
         {menuOpen && <button className="menu-toggle" aria-label="Close navigation" aria-expanded="true" onClick={() => setMenuOpen(false)}>×</button>}
       </div>
       <nav aria-label="Admin navigation">
-        {adminPages.map(page => <a key={page.route} href={`#/${page.route}`} className={route === page.route ? 'nav-link active' : 'nav-link'} aria-current={route === page.route ? 'page' : undefined}>
-          <span>{page.name}</span>{page.count !== undefined && <span className="count-badge">{page.route === 'projects' ? projectCount : page.count}</span>}
+        {adminPages.map(page => <a key={page.route} href={`#/${page.route}`}
+          onClick={event => {
+            if (certificateDirty.current && page.route !== route) {
+              event.preventDefault(); setMenuOpen(false); setPendingNavigation(page.route);
+            }
+          }} className={route === page.route ? 'nav-link active' : 'nav-link'} aria-current={route === page.route ? 'page' : undefined}>
+          <span>{page.name}</span>{page.count !== undefined && <span className="count-badge">{page.route === 'projects' ? projectCount : page.route === 'certificates' ? certificateCount : page.count}</span>}
         </a>)}
       </nav>
       <button className="sidebar-logout" onClick={logOut}>Logout</button>
     </aside>
     <section className="admin-main">
       <header className="top-bar">{!menuOpen && <button className="menu-button menu-toggle" aria-label="Open navigation" aria-expanded="false" onClick={() => setMenuOpen(true)}>☰</button>}<span>{user.email}</span><button onClick={logOut}>Log out</button></header>
-      <main className="page-content"><Suspense fallback={<p role="status">Loading page…</p>}>{route === 'demo' ? <DemoPage /> : route === 'about-links' ? <AboutPage /> : route === 'skills' ? <SkillsPage /> : route === 'education' ? <EducationPage /> : ['projects', 'add-project'].includes(route) ? <ProjectsPage key={route} startAdding={route === 'add-project'} onCountChange={setProjectCount} /> : <h1>{activePage.name}</h1>}</Suspense></main>
+      <main className="page-content"><Suspense fallback={<p role="status">Loading page…</p>}>{route === 'demo' ? <DemoPage /> : route === 'about-links' ? <AboutPage /> : route === 'skills' ? <SkillsPage /> : route === 'education' ? <EducationPage /> : route === 'certificates' ? <CertificatesPage onCountChange={setCertificateCount} onDirtyChange={setCertificateDirty} /> : ['projects', 'add-project'].includes(route) ? <ProjectsPage key={route} startAdding={route === 'add-project'} onCountChange={setProjectCount} /> : <h1>{activePage.name}</h1>}</Suspense></main>
     </section>
+    {pendingNavigation && <Modal title="Leave certificate editor?" historyEntry={false} onClose={() => setPendingNavigation(null)}>
+      <p>Your certificate has unsaved changes. Stay to finish editing, or discard them and leave.</p>
+      <div className="button-row"><button type="button" className="secondary-action" onClick={() => setPendingNavigation(null)}>Keep editing</button>
+        <button type="button" className="danger-button" onClick={navigateAway}>Discard and leave</button></div>
+    </Modal>}
   </div>;
 }
 

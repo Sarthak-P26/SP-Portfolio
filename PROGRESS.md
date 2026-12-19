@@ -2,11 +2,10 @@
 
 ## Current state
 
-- Stage 11 Education is complete and approved for commit. Admin supports adding, editing, ordering, publishing and deleting entries, reviewing information and previewing degree images.
-- Education details open from the card. Phone layouts use aligned actions and a scrollable details panel. Certificate viewing supports zoom and fit to screen.
-- The editor reviews entered information and visibility settings. Public themes will use saved data with their own layouts, colors and components. This applies to every section.
-- Stage 11 passed 33 automated tests and the production build. Live certificate loading and physical phone gestures were not independently verified.
-- Admin functionality comes first, followed by admin design and public portfolio themes. See the stage history and database paths below.
+- Stage 12 includes Certificates management and a shared Technology library for Projects, Certificates and Skills. Custom technology entries remain private unless added to public Skills.
+- Certificate details follow Education’s information-first layout. On phones the dialog is a scrolling bottom sheet with Verify near the top, a certificate preview and icon-only credential ID copy. Sarthak confirmed the phone layout is good.
+- Unsaved certificate edits warn before switching sections or logging out. Education uses “Unpublished” for hidden entries and “Hidden from portfolio” when its degree image is not shown.
+- `npm test` passes 37 tests and `npm run build` succeeds with the existing large-chunk warning. Live database workflows remain for manual verification. Stage 12 is complete; discuss the next stage before implementation.
 
 ## Stage history
 
@@ -67,14 +66,24 @@
 - Added college, university, degree, branch, studying/completed status, optional semester, dates, result, description and college logo.
 - Entries can include a degree image. A separate option controls whether visitors can open it in details. The image loads on demand.
 - Education entries use /education/<id>. Original logo and degree images use /educationMedia/<id>/logo and /educationMedia/<id>/certificate. The list stores a small logo preview.
-- Stage 11 was approved for commit. Live database saving and phone interactions were not independently verified.
+- Stage 11 was committed as 1bf1a9f. Live database saving and phone interactions were not independently verified at that time.
 - Verification passed 33 tests and the production build. The existing chunk-size warning remains.
+
+### Stage 12 — Certificates and shared Technology library
+- Added certificate management with add/edit/delete, publish, search, visibility filters and manual ordering. Certificate records use /certificates/<id>; full logos and certificate images use /certificateMedia/<id>/logo and /certificateMedia/<id>/image.
+- Certificates can reference saved Skills by stable IDs and include optional descriptions, dates, credential IDs, verification links, logos and certificate images. The details dialog has an enlarged image preview and separate verification action.
+- Added a private searchable technology catalog at /technologyLibrary/<id>. Projects, Certificates and Skills share technology suggestions; catalog entries remain private unless added to public Skills.
+- Education uses “Unpublished” for unpublished records and “Hidden from portfolio” when a degree certificate is not shown.
+- 37 automated tests and the production build pass. Sarthak checked the phone certificate layout and confirmed it looks good. Live database workflows remain for manual verification.
 
 ## Files
 
 - src/admin/EducationPage.jsx — Education editor and management.
 - src/shared/education.js, EducationCard.jsx and PortfolioEducation.jsx — Validation and compact public presentation.
 - tests/education.test.js — Education validation and display tests.
+- src/admin/CertificatesPage.jsx and src/shared/certificates.js — Certificate management and validation.
+- src/admin/components/TechnologyPicker.jsx, TechnologyLibrary.jsx and src/shared/technologyCatalog.js — Shared technology suggestions and private catalog.
+- tests/certificates.test.js — Certificate validation and data tests.
 
 - index.html and admin.html — Public and admin HTML entries. vite.config.js includes both in the production build.
 - package.json — Dev, build, preview and test commands.
@@ -101,6 +110,9 @@
 - /links/<id> — Type, label, URL, published, order and optional iconData.
 - /skills/<groupId> — Name, order, published and items.
 - /skills/<groupId>/items/<id> — Name, note, iconData, order and published.
+- /certificates/<id> — Certificate details, linked skill IDs, publication status and order.
+- /certificateMedia/<id>/logo and /certificateMedia/<id>/image — Full certificate artwork.
+- /technologyLibrary/<id> — Private custom technology names and icon data for shared picker suggestions.
 - /projects/<id> — Name, summary, description, problem, solution, technologies, technologyIcons, demoUrl, sourceUrl, published, featured, order and updatedAt.
 - /projects/<id>/logo, screenshots, architectureImages and workflowImages — Project artwork and ordered image entries with captions. Older architecture and workflow fields can still be read.
 - /projects/<id>/features and videoUrl — Feature lines and optional hosted video. Older videoFile data is supported.
