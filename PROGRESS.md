@@ -1,5 +1,33 @@
 # Project Progress
 
+## Project drafts and hosted demos
+
+- Removed local video uploads from the project editor. Existing uploaded videos remain available until removed or replaced with a hosted link.
+- YouTube, Vimeo and shared Google Drive links open in an inline player. Direct MP4 URLs use the browser player. Other hosts retain an external link. Playback controls and autoplay depend on the host and browser.
+- Project text is saved locally while editing. Images are stored in IndexedDB on the same device. Reopening the same add or edit page restores the draft. Clear form removes it.
+- Offline saves retain the draft. A stalled save releases the editor after 20 seconds. Retrying a new project uses the same ID to avoid creating duplicates. A timed-out save may still complete.
+- Drafts are removed after a confirmed save or explicit discard. Browser storage must be available for recovery.
+- Project drafts now restore silently. Navigation, cancellation and refresh do not show leave-page prompts. Clear form resets the editor and removes its local draft immediately.
+- Demo playback now waits for the viewer to press Play. Project cards show View details and a labeled See code on GitHub link when a repository is provided.
+- Reads time out after 30 seconds and project actions after 20 seconds, with guidance to check the result before retrying a timed-out action.
+- Project previews explain publishing and featuring with labeled controls. The card menu offers the same actions for quick access, with View details on the left.
+- Editing a project sends only changed fields, avoiding repeat uploads of unchanged media. Tests cover the fields included in an edit.
+- The project preview groups edit, source and delete actions with responsive spacing. Visibility uses one section description and compact controls. The project editor header uses a single description and Clear form action.
+
+## Stage 10 — Projects workspace complete
+
+- Projects now has responsive cards with logos, status, direct Edit and Hide/Show actions, details, and a menu for featuring or deleting.
+- Arrange projects lets you move items and save their order. Search, visibility filters, result counts, and sorting by custom order, name or last update are available.
+- `/projects/<id>/order` stores the custom position. `updatedAt` records changes made through the updated editor and status controls. Older projects retain their data and receive an initial order in the workspace.
+- `src/shared/projectOrder.js` and `tests/projectOrder.test.js` cover ordering and sorting. Public portfolio rendering remains a later stage.
+- Project cards now open a preview dialog when clicked. Repository links open directly from the GitHub icon, and editing and visibility controls live in the corner menu. Larger logos and compact technology badges help identify projects.
+- Admin previews and public project details share a presentation with architecture and workflow before screenshots. Public Projects and Featured projects use the saved order and show only published records.
+- Arrange supports dragging and choosing a position. Visibility tabs distinguish all, admin-only, published and featured projects.
+- The workspace uses custom order directly and removes the sort selector. Project menus dismiss on outside click or Escape. Architecture and workflow appear side by side on wider screens.
+- Gallery captions show image numbers. The editor supports moving images directly to a chosen position.
+- Project cards, technology stack tiles and diagram galleries have a final responsive styling pass. Diagram previews use larger, uncropped frames.
+- Optional demo videos have a dedicated shared section in project details. Uploaded MP4s and YouTube/Vimeo players attempt muted autoplay with playback, seeking and volume controls. Uploaded videos also have a volume slider. Other hosted links open separately. Projects without videos omit the section.
+
 Every screen must work at 320 px width with no overlapping elements and no sideways scrolling.
 
 ## Stages done
@@ -126,3 +154,12 @@ Every screen must work at 320 px width with no overlapping elements and no sidew
 # Skills layout cleanup
 - `src/admin/components/SkillActions.jsx` — Compact, dismissible menus for group and skill actions.
 - Skills use compact rows with Edit and a menu for visibility, ordering, and deletion. Icons remain decorative, and hidden skills retain a status label.
+# Project navigation and artwork improvements
+
+- Admin pages and public project presentation load in separate bundles.
+- Projects and Skills reads are shared during navigation, with a 30-second refresh window. Successful writes invalidate the cache, and project changes immediately refresh the local list.
+- The project editor compares immutable draft fields without serializing uploaded media on every keystroke.
+- Project cards give uploaded logos a wider area and use a compact GitHub button.
+- `src/shared/readCache.js` handles shared reads and invalidation. `tests/readCache.test.js` covers repeated reads, failures and invalidation.
+- The first project read still downloads existing project records, including embedded media. No database migration was performed.
+

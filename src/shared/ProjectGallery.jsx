@@ -5,12 +5,15 @@ import Modal from '../admin/components/Modal.jsx';
 export default function ProjectGallery({ title, items }) {
   const [active, setActive] = useState(null);
   if (!items?.length) return null;
-  return <section className="project-gallery-section"><h2>{title}</h2>
+  const isDiagram = title === 'Architecture' || title === 'Workflow';
+  return <section className={`project-gallery-section ${isDiagram ? 'diagram-gallery' : 'screenshot-gallery'}`}>
+    <div className="gallery-heading"><h2>{title}</h2><span>{items.length} {items.length === 1 ? 'image' : 'images'}</span></div>
     <div className="project-gallery">{items.map((item, index) => <figure key={item.id || index}>
       <button type="button" className="gallery-image-button" onClick={() => setActive(index)} aria-label={`View ${title} image ${index + 1}`}>
         <img src={item.image} loading="lazy" alt={item.caption || `${title} ${index + 1}`} />
       </button>
-      {item.caption && <figcaption>{item.caption}</figcaption>}
+      <figcaption><strong>{title === 'Screenshots' ? 'Screenshot' : title} {index + 1}</strong>
+        {item.caption && <span>{item.caption}</span>}</figcaption>
     </figure>)}</div>
     {active !== null && items[active] && <Modal title={`${title} · ${active + 1} of ${items.length}`} className="gallery-viewer" onClose={() => setActive(null)}>
       <img src={items[active].image} alt={items[active].caption || `${title} ${active + 1}`} />

@@ -5,8 +5,10 @@ import TextArea from './components/TextArea.jsx';
 import ImagePicker, { prepareScreenshot } from './components/ImagePicker.jsx';
 import { readPath } from '../shared/db.js';
 import { technologyLogos, TechnologyIcon } from '../shared/technologies.jsx';
-import { moveGalleryItem, cleanGallery } from '../shared/projectMedia.js';
+import { moveGalleryItem, moveGalleryTo, cleanGallery } from '../shared/projectMedia.js';
 import { projectVisibility, visibilityFlags } from '../shared/projectVisibility.js';
+import { readProjectDraft, removeProjectDraft, saveDraftMedia, saveDraftText } from './projectDraftStore.js';
+import { changedProjectFields } from './projectChanges.js';
 
 function diagramList(images, oldImage, prefix) {
   return images || (oldImage ? [{ id: prefix, image: oldImage, caption: '' }] : []);
@@ -19,7 +21,7 @@ function FormSection({ title, description, open = false, children }) {
   </details>;
 }
 
-function GalleryItem({ item, index, count, singular, busy, onUpdate, onMove, onRemove, onBusy }) {
+function GalleryItem({ item, index, count, singular, busy, onUpdate, onMove, onPosition, onRemove, onBusy }) {
   const [error, setError] = useState('');
   async function chooseImage(event) {
     const file = event.target.files?.[0];
@@ -46,6 +48,10 @@ function GalleryItem({ item, index, count, singular, busy, onUpdate, onMove, onR
     <TextField label={`Caption for ${singular.toLowerCase()} ${index + 1}`} value={item.caption || ''}
       onChange={event => onUpdate({ caption: event.target.value })} placeholder="Optional caption" />
     <div className="media-item-actions">
+      <select aria-label={`Position for ${singular} ${index + 1}`} value={index} disabled={busy}
+        onChange={event => onPosition(Number(event.target.value))}>
+        {Array.from({ length: count }, (_, position) => <option key={position} value={position}>Position {position + 1}</option>)}
+      </select>
       <button type="button" className="secondary-action" disabled={busy || index === 0} onClick={() => onMove(-1)} aria-label={`Move ${singular} ${index + 1} earlier`}>↑</button>
       <button type="button" className="secondary-action" disabled={busy || index === count - 1} onClick={() => onMove(1)} aria-label={`Move ${singular} ${index + 1} later`}>↓</button>
       <button type="button" className="secondary-action" disabled={busy} onClick={onRemove}>Remove</button>
@@ -93,6 +99,7 @@ function MediaGallery({ title, singular, items, onChange, onBusy, busy, bulk = f
     <div className="project-media-grid">{items.map((item, index) => <GalleryItem key={item.id}
       item={item} index={index} count={items.length} singular={singular} busy={busy} onBusy={onBusy}
       onUpdate={changes => update(item.id, changes)} onMove={direction => move(index, direction)}
+      onPosition={position => onChange(current => moveGalleryTo(current, index, position))}
       onRemove={() => onChange(current => current.filter(entry => entry.id !== item.id))} />)}</div>
     <button type="button" className="secondary-action" disabled={busy}
       onClick={() => onChange([...items, { id: crypto.randomUUID(), image: '', caption: '' }])}>Add {singular.toLowerCase()}</button>
@@ -128,30 +135,68 @@ function isWebUrl(value) {
   } catch { return false; }
 }
 
-async function readVideo(file) {
-  const header = new Uint8Array(await file.slice(0, 12).arrayBuffer());
-  if (String.fromCharCode(...header.slice(4, 8)) !== 'ftyp') throw new Error('Choose a valid MP4 file.');
-  const data = await new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(reader.result);
-    reader.onerror = () => reject(new Error('Could not read the video.'));
-    reader.readAsDataURL(file);
-  });
-  return { name: file.name, size: file.size, data: data.replace(/^data:[^;]*;/, 'data:video/mp4;') };
+export default function ProjectForm({ project, onSave, onCancel, busy }) {
+  const key = project?.id ? `edit:${project.id}` : 'new';
+  const [recovery, setRecovery] = useState(undefined);
+  useEffect(() => {
+    let active = true;
+    readProjectDraft(key).then(saved => { if (active) setRecovery(saved); })
+      .catch(() => { if (active) setRecovery(null); });
+    return () => { active = false; };
+  }, [key]);
+  if (recovery === undefined) return <p role="status">Checking for a local draft…</p>;
+  return <ProjectEditor key={key} {...{ project, onSave, onCancel, busy, draftKey: key, recovery }} />;
 }
 
-export default function ProjectForm({ project, onSave, onCancel, busy, leaveCheck }) {
-  const [draft, setDraft] = useState(() => makeDraft(project));
+function ProjectEditor({ project, onSave, onCancel, busy, draftKey, recovery }) {
+  const [base] = useState(() => makeDraft(project));
+  const [draft, setDraft] = useState(() => recovery
+    ? { ...base, ...recovery.text, ...recovery.media } : base);
+  const draftId = useRef(recovery?.id || crypto.randomUUID());
+  const stored = useRef(Boolean(recovery));
+  const [storageWarning, setStorageWarning] = useState(recovery?.mediaUnavailable ? 'Some draft images could not be recovered.' : '');
   const [errors, setErrors] = useState({});
   const [skills, setSkills] = useState([]);
   const [skillsError, setSkillsError] = useState('');
-  const [videoError, setVideoError] = useState('');
-  const [technologyQuery, setTechnologyQuery] = useState('');
+  const [technologyQuery, setTechnologyQuery] = useState(recovery?.technologyQuery || '');
+  const [removeLegacyVideo, setRemoveLegacyVideo] = useState(Boolean(recovery?.removeLegacyVideo));
   const [processing, setProcessing] = useState({});
   const formRef = useRef(null);
   const imagesBusy = Object.values(processing).some(Boolean);
-  const initialDraft = useRef(JSON.stringify(draft));
-  const dirty = JSON.stringify(draft) !== initialDraft.current || Boolean(technologyQuery.trim());
+  const initialDraft = useRef(base);
+  // Media is immutable in the form, so comparing references avoids serializing large uploads on every keystroke.
+  const dirty = Object.keys(draft).some(key => draft[key] !== initialDraft.current[key]) || Boolean(technologyQuery.trim()) || removeLegacyVideo;
+
+  useEffect(() => {
+    if (!dirty) {
+      if (stored.current) clearDraft();
+      return;
+    }
+    try {
+      saveDraftText(draftKey, draft, technologyQuery, draftId.current, removeLegacyVideo);
+      stored.current = true;
+    } catch { setStorageWarning('Local draft storage is unavailable. Keep this page open until you can save.'); }
+  }, [draft, technologyQuery, removeLegacyVideo, dirty, draftKey]);
+
+  useEffect(() => {
+    if (!dirty) return;
+    saveDraftMedia(draftKey, draft).catch(() => setStorageWarning('Images could not be saved locally. Keep this page open until you can save.'));
+  }, [draftKey, draft.logo, draft.screenshots, draft.architectureImages, draft.workflowImages, dirty]);
+
+  function clearDraft() {
+    stored.current = false;
+    try { removeProjectDraft(draftKey).catch(() => {}); } catch { /* Storage may be disabled. */ }
+  }
+
+  function clearForm() {
+    clearDraft();
+    setDraft(base);
+    setTechnologyQuery('');
+    setRemoveLegacyVideo(false);
+    setErrors({});
+    setStorageWarning('');
+    if (!project) draftId.current = crypto.randomUUID();
+  }
 
   useEffect(() => {
     let active = true;
@@ -186,19 +231,6 @@ export default function ProjectForm({ project, onSave, onCancel, busy, leaveChec
     setTechnologyQuery('');
   }
 
-  useEffect(() => {
-    const check = () => !dirty || window.confirm('Discard your unsaved project changes?');
-    leaveCheck.current = check;
-    function warnBeforeUnload(event) {
-      if (dirty) { event.preventDefault(); event.returnValue = ''; }
-    }
-    window.addEventListener('beforeunload', warnBeforeUnload);
-    return () => {
-      if (leaveCheck.current === check) leaveCheck.current = null;
-      window.removeEventListener('beforeunload', warnBeforeUnload);
-    };
-  }, [dirty, leaveCheck]);
-
   function change(field, value) {
     setDraft(current => ({ ...current, [field]: value }));
     setErrors(current => ({ ...current, [field]: '' }));
@@ -219,28 +251,11 @@ export default function ProjectForm({ project, onSave, onCancel, busy, leaveChec
     setProcessing(current => ({ ...current, [id]: busy }));
   }
 
-  async function selectVideo(event) {
-    const file = event.target.files?.[0];
-    event.target.value = '';
-    if (!file) return;
-    setVideoError('');
-    const { videoFile, ...otherData } = draft;
-    const estimatedBytes = new Blob([JSON.stringify(otherData)]).size + 4 * Math.ceil(file.size / 3) + 1024;
-    if (estimatedBytes > 12 * 1024 * 1024) {
-      setVideoError('This video and the other project data exceed the 12 MB storage budget. Use a smaller video or a hosted URL.');
-      return;
-    }
-    imageBusy('video', true);
-    try { change('videoFile', await readVideo(file)); }
-    catch (error) { setVideoError(error.message); }
-    finally { imageBusy('video', false); }
-  }
-
   function changeGallery(field, update) {
     setDraft(current => ({ ...current, [field]: typeof update === 'function' ? update(current[field]) : update }));
   }
 
-  function submit(event) {
+  async function submit(event) {
     event.preventDefault();
     const technologies = [...new Set([...draft.technologies.split(','), technologyQuery].map(item => item.trim()).filter(Boolean))];
     const summary = draft.summary.trim();
@@ -260,28 +275,33 @@ export default function ProjectForm({ project, onSave, onCancel, busy, leaveChec
         name, iconData: skills.find(skill => skill.name.toLowerCase() === name.toLowerCase())?.iconData
           || project?.technologyIcons?.find(item => item.name.toLowerCase() === name.toLowerCase())?.iconData || ''
       })), demoUrl: draft.demoUrl.trim(), sourceUrl: draft.sourceUrl.trim(),
-      videoUrl: draft.videoUrl.trim(), screenshots,
+      videoUrl: draft.videoUrl.trim(), videoFile: draft.videoUrl.trim() || removeLegacyVideo ? null : draft.videoFile, screenshots,
       architectureImages: cleanGallery(draft.architectureImages),
       workflowImages: cleanGallery(draft.workflowImages),
       features: draft.features.split(/\r?\n/).map(item => item.trim()).filter(Boolean)
     };
-    // Realtime Database limits individual SDK writes to 16 MB.
-    if (new Blob([JSON.stringify(value)]).size > 12 * 1024 * 1024) {
-      nextErrors.media = 'Project data is over 12 MB. Reduce media size or use a hosted video URL.';
+    const changedFields = changedProjectFields(draft, base, technologyQuery, removeLegacyVideo);
+    // Only changed fields are sent when editing an existing project.
+    const upload = project ? Object.fromEntries(changedFields.map(field => [field, value[field]])) : value;
+    if (new Blob([JSON.stringify(upload)]).size > 12 * 1024 * 1024) {
+      nextErrors.media = 'This upload is over 12 MB. Reduce the image sizes and try again.';
     }
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length) return;
-    onSave(value);
+    if (await onSave(value, draftId.current, changedFields)) clearDraft();
   }
 
   function cancel() {
-    if (leaveCheck.current && !leaveCheck.current()) return;
-    leaveCheck.current = null;
     onCancel();
   }
 
   return <form ref={formRef} className="project-form" onSubmit={submit} noValidate>
-    <p className="project-form-intro">Start with the overview. Open the other sections as you need them.</p>
+    <fieldset className="project-editor-fields" disabled={busy}>
+    <div className="project-form-tools">
+      <p>Organize the project details, media and links shown on its page.</p>
+      <button type="button" className="secondary-action" onClick={clearForm}>Clear form</button>
+    </div>
+    {storageWarning && <p className="field-error" role="alert">{storageWarning}</p>}
     {Object.values(errors).some(Boolean) && <p className="field-error" role="alert">Please review the highlighted fields or storage message before saving.</p>}
     <FormSection title="Project overview" description="Name, summary and description" open>
     <TextField label="Project name" value={draft.name} error={errors.name} onChange={event => change('name', event.target.value)} required />
@@ -327,33 +347,25 @@ export default function ProjectForm({ project, onSave, onCancel, busy, leaveChec
     <TextArea label="Key features" value={draft.features} onChange={event => change('features', event.target.value)}
       hint="Enter one feature per line. Each line appears as a separate feature." />
     </FormSection>
-    <FormSection title="Links and demo video" description="Repository, live demo and optional MP4">
+    <FormSection title="Links and demo video" description="Repository, live demo and hosted video">
     <TextField label="Live demo URL (optional)" type="url" value={draft.demoUrl} error={errors.demoUrl} onChange={event => change('demoUrl', event.target.value)} />
     <TextField label="GitHub repository URL (optional)" type="url" value={draft.sourceUrl} error={errors.sourceUrl} hint="Paste the link to your source repository." onChange={event => change('sourceUrl', event.target.value)} />
-    <TextField label="Demo video URL (optional)" type="url" value={draft.videoUrl} error={errors.videoUrl} onChange={event => change('videoUrl', event.target.value)} hint="Link to a hosted demo video." />
-    <div className="form-field">
-      <span className="field-label">Upload demo video (optional)</span>
-      <small className="field-hint">Video shares the project’s 12 MB stored-data budget with images and text. Use a hosted URL for larger files.</small>
-      <label className="file-button">Choose MP4<input type="file" accept="video/mp4,.mp4" disabled={imagesBusy} onChange={selectVideo} /></label>
-      {draft.videoFile && <div className="project-video-preview">
-        <video controls preload="metadata" src={draft.videoFile.data} />
-        <p>{draft.videoFile.name}</p>
-        <button type="button" className="secondary-action" onClick={() => change('videoFile', null)}>Remove video</button>
-      </div>}
-      {videoError && <small className="field-error" role="alert">{videoError}</small>}
-    </div>
+    <TextField label="Demo video URL (optional)" type="url" value={draft.videoUrl} error={errors.videoUrl} onChange={event => change('videoUrl', event.target.value)} hint="Use a YouTube, Vimeo or shared Google Drive video link. YouTube and Vimeo support inline playback controls." />
+    {draft.videoFile && !removeLegacyVideo && <p>An older uploaded video is retained until you save a hosted video link. <button type="button" className="secondary-action" onClick={() => setRemoveLegacyVideo(true)}>Remove old video</button></p>}
     </FormSection>
     <FormSection title="Images and diagrams" description="Logo, screenshots, architecture and workflow">
     <ImagePicker label="Project logo (optional)" kind="logo" showThumbnail={false} initialImage={draft.logo} onBusyChange={busy => imageBusy('logo', busy)} onChange={image => change('logo', image?.preview || '')} />
     <FormSection title={`Screenshots (${draft.screenshots.length})`} description="Upload several screens together">
       <MediaGallery title="Screenshots" singular="Screenshot" items={draft.screenshots} onChange={items => changeGallery('screenshots', items)} onBusy={imageBusy} busy={imagesBusy} bulk />
     </FormSection>
+    <div className="editor-diagram-columns">
     <FormSection title={`Architecture (${draft.architectureImages.length})`} description="Add diagrams individually">
       <MediaGallery title="Architecture diagrams" singular="Architecture diagram" items={draft.architectureImages} onChange={items => changeGallery('architectureImages', items)} onBusy={imageBusy} busy={imagesBusy} />
     </FormSection>
     <FormSection title={`Workflow (${draft.workflowImages.length})`} description="Add process diagrams individually">
       <MediaGallery title="Workflow diagrams" singular="Workflow diagram" items={draft.workflowImages} onChange={items => changeGallery('workflowImages', items)} onBusy={imageBusy} busy={imagesBusy} />
     </FormSection>
+    </div>
     </FormSection>
     {errors.media && <p className="field-error" role="alert">{errors.media}</p>}
     <div className="project-review" aria-live="polite">
@@ -377,5 +389,6 @@ export default function ProjectForm({ project, onSave, onCancel, busy, leaveChec
       <button type="submit" disabled={busy || imagesBusy}>{busy ? 'Saving…' : 'Save project'}</button>
       <button type="button" className="secondary-action" onClick={cancel} disabled={busy}>Cancel</button>
     </div>
+    </fieldset>
   </form>;
 }

@@ -1,7 +1,7 @@
 // Checks gallery ordering and the data saved for project images.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { moveGalleryItem, cleanGallery } from '../src/shared/projectMedia.js';
+import { moveGalleryItem, moveGalleryTo, cleanGallery } from '../src/shared/projectMedia.js';
 
 test('moves images in both directions without changing the original list', () => {
   const images = [{ id: 'a' }, { id: 'b' }, { id: 'c' }];
@@ -15,6 +15,14 @@ test('ignores moves outside the gallery', () => {
   assert.deepEqual(moveGalleryItem(images, 0, -1), images);
   assert.deepEqual(moveGalleryItem(images, 0, 1), images);
   assert.deepEqual(moveGalleryItem([], 0, 1), []);
+});
+
+test('moves a screenshot directly to its chosen position', () => {
+  const images = ['first', 'second', 'third', 'fourth'];
+  assert.deepEqual(moveGalleryTo(images, 0, 3), ['second', 'third', 'fourth', 'first']);
+  assert.deepEqual(moveGalleryTo(images, 3, 1), ['first', 'fourth', 'second', 'third']);
+  assert.deepEqual(moveGalleryTo(images, 2, 9), images);
+  assert.deepEqual(images, ['first', 'second', 'third', 'fourth']);
 });
 
 test('removes empty slots and trims captions without changing order', () => {

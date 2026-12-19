@@ -1,15 +1,15 @@
 // Provides the admin sign-in page and a placeholder dashboard after authentication.
-import React, { Component, useEffect, useRef, useState } from 'react';
+import React, { Component, lazy, Suspense, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { onAuthStateChanged, sendPasswordResetEmail, signInWithEmailAndPassword, signOut } from 'firebase/auth';
 import { auth } from './shared/firebase.js';
-import DemoPage from './admin/DemoPage.jsx';
-import AboutPage from './admin/AboutPage.jsx';
-import SkillsPage from './admin/SkillsPage.jsx';
-import ProjectsPage from './admin/ProjectsPage.jsx';
-import { readPath } from './shared/db.js';
+import { clearReadCache, readPath } from './shared/db.js';
 import './shared/styles.css';
 
+const DemoPage = lazy(() => import('./admin/DemoPage.jsx'));
+const AboutPage = lazy(() => import('./admin/AboutPage.jsx'));
+const SkillsPage = lazy(() => import('./admin/SkillsPage.jsx'));
+const ProjectsPage = lazy(() => import('./admin/ProjectsPage.jsx'));
 function friendlyError(error) {
   if (error.code === 'auth/too-many-requests') return 'Too many attempts. Please wait a while and try again.';
   if (error.code === 'auth/network-request-failed') return 'Network problem. Check your internet connection and try again.';
@@ -34,15 +34,8 @@ function DashboardShell({ user, onLogOut }) {
   const [route, setRoute] = useState(getCurrentRoute);
   const [menuOpen, setMenuOpen] = useState(false);
   const [projectCount, setProjectCount] = useState(0);
-  const leaveCheck = useRef(null);
-  const currentHash = useRef(window.location.hash);
   useEffect(() => {
     function updateRoute() {
-      if (leaveCheck.current && !leaveCheck.current()) {
-        window.history.replaceState(null, '', currentHash.current || '#/dashboard');
-        return;
-      }
-      currentHash.current = window.location.hash;
       setRoute(getCurrentRoute()); setMenuOpen(false);
     }
     window.addEventListener('hashchange', updateRoute);
@@ -56,7 +49,7 @@ function DashboardShell({ user, onLogOut }) {
   }, []);
   const activePage = adminPages.find(page => page.route === route) || { name: 'Component demo' };
   function logOut() {
-    if (!leaveCheck.current || leaveCheck.current()) onLogOut();
+    onLogOut();
   }
 
   return <div className="admin-layout">
@@ -72,7 +65,7 @@ function DashboardShell({ user, onLogOut }) {
     </aside>
     <section className="admin-main">
       <header className="top-bar"><span>{user.email}</span><button onClick={logOut}>Log out</button></header>
-      <main className="page-content">{route === 'demo' ? <DemoPage /> : route === 'about-links' ? <AboutPage /> : route === 'skills' ? <SkillsPage /> : ['projects', 'add-project'].includes(route) ? <ProjectsPage key={route} startAdding={route === 'add-project'} onCountChange={setProjectCount} leaveCheck={leaveCheck} /> : <h1>{activePage.name}</h1>}</main>
+      <main className="page-content"><Suspense fallback={<p role="status">Loading page…</p>}>{route === 'demo' ? <DemoPage /> : route === 'about-links' ? <AboutPage /> : route === 'skills' ? <SkillsPage /> : ['projects', 'add-project'].includes(route) ? <ProjectsPage key={route} startAdding={route === 'add-project'} onCountChange={setProjectCount} /> : <h1>{activePage.name}</h1>}</Suspense></main>
     </section>
   </div>;
 }
@@ -101,6 +94,7 @@ function AdminPage() {
   const [message, setMessage] = useState('');
 
   useEffect(() => onAuthStateChanged(auth, signedInUser => {
+    clearReadCache();
     setUser(signedInUser);
     setCheckingSession(false);
   }), []);
