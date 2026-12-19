@@ -1,13 +1,16 @@
 // Reusable dialog with Escape, backdrop, scroll locking, and internal scrolling.
 import { useEffect, useRef } from 'react';
+import useOverlayHistory from '../../shared/useOverlayHistory.js';
 const openDialogs = [];
-export default function Modal({ title, onClose, children, className = '' }) {
+export default function Modal({ title, onClose, children, className = '', historyEntry = true }) {
   const panel = useRef(null);
   const close = useRef(onClose);
   close.current = onClose;
+  useOverlayHistory(historyEntry, onClose);
   useEffect(() => {
     const element = panel.current;
     const previousFocus = document.activeElement;
+    const keyboardFocus = previousFocus?.matches?.(':focus-visible');
     const oldOverflow = document.body.style.overflow;
     openDialogs.push(element);
     document.body.style.overflow = 'hidden';
@@ -28,7 +31,13 @@ export default function Modal({ title, onClose, children, className = '' }) {
       if (index >= 0) openDialogs.splice(index, 1);
       document.body.style.overflow = oldOverflow;
       window.removeEventListener('keydown', onKeyDown);
-      previousFocus?.focus?.();
+      if (previousFocus?.isConnected) {
+        if (!keyboardFocus) {
+          previousFocus.classList.add('restore-pointer-focus');
+          previousFocus.addEventListener('blur', () => previousFocus.classList.remove('restore-pointer-focus'), { once: true });
+        }
+        previousFocus.focus?.({ preventScroll: true });
+      }
     };
   }, []);
   return <div className="modal-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}><section ref={panel} className={`modal-panel ${className}`} role="dialog" aria-modal="true" aria-label={title}><header className="modal-header"><h2>{title}</h2><button type="button" className="icon-button" aria-label="Close dialog" onClick={onClose}>×</button></header><div className="modal-content">{children}</div></section></div>;

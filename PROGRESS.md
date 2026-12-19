@@ -2,6 +2,22 @@
 
 ## Current state
 
+- Back now dismisses admin dialogs, action menus, project editing and arrangement before leaving the section. Inline profile and add-project fields lose focus while keeping entered values. Real phone gestures remain unverified.
+
+- Project previews and image viewers add a temporary history entry. Browser Back closes the top viewer while keeping the current page open. Phone swipe verification remains pending.
+
+- The phone navigation drawer and backdrop now stay above project card controls and the editor footer. Background scrolling pauses while the drawer is open.
+
+- Phone project actions open in a bottom sheet with larger buttons. The three-dot trigger retains a light background when touched.
+
+- Phone layouts give project lists, editors and previews more breathing room. Screenshot grids use two columns in previews and gallery viewers fill the phone screen. Desktop styling is unchanged.
+
+- Phone layouts use compact project cards, larger action targets and full-screen project previews. Desktop styling is unchanged. Physical phone verification remains pending.
+
+- On narrow screens, Drive videos offer a clearly labeled link to Drive's viewer. Other supported players remain inline. Live phone playback needs verification.
+
+- Demo videos show the supported host's embedded player or the native player directly, without requesting autoplay. The extra browser link is removed. Host permissions and player behavior still apply. Pointer-opened dialogs restore focus without a large card outline.
+
 - Admin functionality covers profile, links, resume, Skills and Projects. Public project cards, featured projects, details and social links are a functional starting point.
 - Projects supports editing, publishing, featuring, searching and arranging. New projects are admin only. Featured projects also appear in the public projects list.
 - The full-page editor supports technologies, features, links, a logo and ordered image galleries. New screenshots and diagrams retain original bytes and use 480 px thumbnails in galleries. Existing images are unchanged. Video playback waits for user action. New local video uploads are unavailable, while older uploaded videos remain supported.
@@ -12,6 +28,24 @@
 - Education is the suggested next stage. Agree on scope before coding. Admin design and public design follow admin functionality.
 
 - Admin project cards use a compact square logo beside the title. Wide artwork retains its aspect ratio.
+
+- Profile text saves now update only edited fields, preserving separately managed resume and photo data. The current test run passed 24 tests and the build.
+
+- New skills, groups and social links now append after the highest saved order, avoiding duplicate positions after deletions. Profile photo help now describes original image preservation.
+
+- Public Resume now appears for a saved active source even without a social link. Vimeo unlisted hashes are preserved in embed URLs. Live playback remains unverified. Latest tests: 26 passed; build passed.
+
+- Public resume links support older upload records without filenames. Hosted video players now open after pressing Play. Live playback remains unverified.
+
+- Hosted playback now requests playback after the visitor presses Play. The latest run passed 27 tests and the build. Live provider playback remains unverified.
+
+- Mobile navigation now has a separate close button and backdrop. Video frames fit their container, with native controls on phones. Visual phone verification remains.
+
+- Mobile navigation uses one visible toggle. Project Save and Cancel stay fixed at the bottom on mobile. Visual testing remains.
+
+- Video covers no longer reuse project screenshots. Hosted video errors can be worked around using the browser link. Provider playback in the VS Code preview remains unverified.
+
+- Mobile video links open the video directly in the browser. Desktop retains the inline player.
 
 ## Stage history
 
@@ -103,4 +137,3 @@
 ## Verification
 
 Run npm test and npm run build. Check both entries with npm run preview. Use npm run dev for local development. Verify project editing, visibility, ordering and playback manually on desktop and a 320 px screen. For phone testing, use the network URL printed by Vite and check image saving and draft recovery. A timed-out save may still finish, so check the result before retrying.
-

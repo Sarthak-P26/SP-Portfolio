@@ -46,6 +46,6 @@ export default function ProjectPresentation({ project, children, hideLinks = fal
       {!!workflow.length && <ProjectGallery title="Workflow" items={workflow} />}
     </div>}
     {!!project.screenshots?.length && <div className="presentation-section"><ProjectGallery title="Screenshots" items={project.screenshots} /></div>}
-    <ProjectVideo file={project.videoFile} url={project.videoUrl} poster={project.screenshots?.[0]?.image} />
+    <ProjectVideo file={project.videoFile} url={project.videoUrl} />
   </article>;
 }

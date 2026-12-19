@@ -1,10 +1,12 @@
 // Shows secondary skill or group actions in a compact, dismissible menu.
 import { useEffect, useRef, useState } from 'react';
+import useOverlayHistory from '../../shared/useOverlayHistory.js';
 
 export default function SkillActions({ name, actions }) {
   const [open, setOpen] = useState(false);
   const container = useRef(null);
   const trigger = useRef(null);
+  useOverlayHistory(open, () => setOpen(false));
   useEffect(() => {
     if (!open) return;
     function dismiss(event) {

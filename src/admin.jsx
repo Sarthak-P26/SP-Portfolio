@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client';
 import { onAuthStateChanged, sendPasswordResetEmail, signInWithEmailAndPassword, signOut } from 'firebase/auth';
 import { auth } from './shared/firebase.js';
 import { clearReadCache, readPath } from './shared/db.js';
+import useOverlayHistory from './shared/useOverlayHistory.js';
 import './shared/styles.css';
 
 const DemoPage = lazy(() => import('./admin/DemoPage.jsx'));
@@ -33,6 +34,13 @@ function getCurrentRoute() {
 function DashboardShell({ user, onLogOut }) {
   const [route, setRoute] = useState(getCurrentRoute);
   const [menuOpen, setMenuOpen] = useState(false);
+  useOverlayHistory(menuOpen, () => setMenuOpen(false));
+  useEffect(() => {
+    if (!menuOpen) return;
+    function closeOnEscape(event) { if (event.key === 'Escape') setMenuOpen(false); }
+    window.addEventListener('keydown', closeOnEscape);
+    return () => window.removeEventListener('keydown', closeOnEscape);
+  }, [menuOpen]);
   const [projectCount, setProjectCount] = useState(0);
   useEffect(() => {
     function updateRoute() {
@@ -53,9 +61,11 @@ function DashboardShell({ user, onLogOut }) {
   }
 
   return <div className="admin-layout">
-    <button className="menu-button" aria-label="Toggle navigation" aria-expanded={menuOpen} onClick={() => setMenuOpen(open => !open)}>☰</button>
+    {menuOpen && <button className="sidebar-backdrop" aria-label="Close navigation" onClick={() => setMenuOpen(false)} />}
     <aside className={`sidebar${menuOpen ? ' sidebar-open' : ''}`}>
-      <p className="sidebar-title">Admin</p>
+      <div className="sidebar-heading"><p className="sidebar-title">Admin</p>
+        {menuOpen && <button className="menu-toggle" aria-label="Close navigation" aria-expanded="true" onClick={() => setMenuOpen(false)}>×</button>}
+      </div>
       <nav aria-label="Admin navigation">
         {adminPages.map(page => <a key={page.route} href={`#/${page.route}`} className={route === page.route ? 'nav-link active' : 'nav-link'} aria-current={route === page.route ? 'page' : undefined}>
           <span>{page.name}</span>{page.count !== undefined && <span className="count-badge">{page.route === 'projects' ? projectCount : page.count}</span>}
@@ -64,7 +74,7 @@ function DashboardShell({ user, onLogOut }) {
       <button className="sidebar-logout" onClick={logOut}>Logout</button>
     </aside>
     <section className="admin-main">
-      <header className="top-bar"><span>{user.email}</span><button onClick={logOut}>Log out</button></header>
+      <header className="top-bar">{!menuOpen && <button className="menu-button menu-toggle" aria-label="Open navigation" aria-expanded="false" onClick={() => setMenuOpen(true)}>☰</button>}<span>{user.email}</span><button onClick={logOut}>Log out</button></header>
       <main className="page-content"><Suspense fallback={<p role="status">Loading page…</p>}>{route === 'demo' ? <DemoPage /> : route === 'about-links' ? <AboutPage /> : route === 'skills' ? <SkillsPage /> : ['projects', 'add-project'].includes(route) ? <ProjectsPage key={route} startAdding={route === 'add-project'} onCountChange={setProjectCount} /> : <h1>{activePage.name}</h1>}</Suspense></main>
     </section>
   </div>;

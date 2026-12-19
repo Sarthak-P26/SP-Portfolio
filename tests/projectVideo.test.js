@@ -20,6 +20,7 @@ test('embeds shared Drive files and configures hosted player controls', () => {
   const youtube = new URL(playerUrl(videoEmbedUrl('https://youtu.be/J2fol8eWo64')));
   assert.equal(youtube.searchParams.get('controls'), '1');
   assert.equal(youtube.searchParams.get('autoplay'), '0');
+  assert.equal(new URL(playerUrl(videoEmbedUrl('https://youtu.be/J2fol8eWo64'), true)).searchParams.get('autoplay'), '1');
   assert.equal(directVideoUrl('https://example.com/demo.mp4?x=1'), 'https://example.com/demo.mp4?x=1');
   assert.equal(directVideoUrl('javascript:alert(1)'), '');
 });

@@ -15,7 +15,7 @@ export default function ProjectGallery({ title, items }) {
       <figcaption><strong>{title === 'Screenshots' ? 'Screenshot' : title} {index + 1}</strong>
         {item.caption && <span>{item.caption}</span>}</figcaption>
     </figure>)}</div>
-    {active !== null && items[active] && <Modal title={`${title} · ${active + 1} of ${items.length}`} className="gallery-viewer" onClose={() => setActive(null)}>
+    {active !== null && items[active] && <Modal title={`${title} · ${active + 1} of ${items.length}`} className="gallery-viewer" historyEntry onClose={() => setActive(null)}>
       <img src={items[active].image} alt={items[active].caption || `${title} ${active + 1}`} />
       {items[active].caption && <p>{items[active].caption}</p>}
       <div className="button-row">

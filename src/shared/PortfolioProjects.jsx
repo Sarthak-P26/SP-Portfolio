@@ -27,7 +27,7 @@ export default function PortfolioProjects({ projects }) {
   return <section className="portfolio-projects">
     {featured.length > 0 && <><h2>Featured projects</h2>{cards(featured)}</>}
     <h2>Projects</h2>{cards(ordered)}
-    {selected && <Modal title="Project details" className="workspace-preview" onClose={() => setSelected(null)}>
+    {selected && <Modal title="Project details" className="workspace-preview" historyEntry onClose={() => setSelected(null)}>
       <ProjectPresentation project={selected} />
     </Modal>}
   </section>;

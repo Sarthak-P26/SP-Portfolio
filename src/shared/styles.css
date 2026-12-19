@@ -317,6 +317,13 @@ body:has(.admin-layout) { padding: 0; }
   .workspace-preview .modal-content { padding: var(--space); }
 }
 
+/* Keep the phone drawer above card actions and the fixed editor footer. */
+@media (max-width: 700px) {
+  .admin-layout .sidebar-backdrop { z-index: 20; }
+  .admin-layout .sidebar { z-index: 21; }
+  body:has(.admin-layout .sidebar-open) { overflow: hidden; }
+}
+
 /* Shared project presentation */
 .project-artwork { display: grid; width: 5rem; height: 5rem; place-items: center; overflow: hidden; border-radius: 1rem; color: var(--color-primary); background: #e9eefc; font-weight: 700; font-size: 1.5rem; }
 .project-artwork img { width: 100%; height: 100%; object-fit: contain; }
@@ -567,4 +574,450 @@ body:has(.admin-layout) { padding: 0; }
   .workspace-card-heading.has-artwork .workspace-project-mark { height: 8rem; }
   .project-visibility-controls { padding: var(--space); }
   .project-preview-buttons .danger-button { margin-left: 0; }
+}
+
+/* Keep mobile navigation controls in their own header space. */
+.sidebar-heading { display: flex; align-items: center; justify-content: space-between; }
+.sidebar-close { display: none; }
+@media (max-width: 700px) {
+  .top-bar { padding: 0.65rem var(--space); justify-content: space-between; min-width: 0; }
+  .top-bar span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .top-bar .menu-button { position: static; flex-shrink: 0; }
+  .sidebar { visibility: hidden; overflow-y: auto; }
+  .sidebar.sidebar-open { visibility: visible; }
+  .sidebar-close { display: inline-flex; align-items: center; justify-content: center; margin: 0; min-width: 2.75rem; min-height: 2.75rem; padding: 0; }
+  .sidebar-heading { margin-bottom: var(--space); }
+  .sidebar-heading .sidebar-title { margin: 0; }
+  .workspace-preview { width: 100%; max-width: 100%; max-height: 94dvh; }
+  .workspace-preview .modal-content { min-width: 0; padding: var(--space-small); }
+  .project-demo-video { min-width: 0; padding: var(--space-small); }
+  .video-section-heading { gap: var(--space-small); align-items: flex-start; }
+  .video-heading-icon { width: 2rem; height: 2rem; flex-basis: 2rem; }
+  .video-volume-controls { gap: var(--space); }
+}
+/* Size embedded players to the frame, regardless of their default dimensions. */
+.video-stage { min-width: 0; }
+.video-stage > video, .video-stage > iframe, .video-stage > .video-cover {
+  position: absolute; inset: 0; width: 100%; height: 100%; display: block; border: 0;
+}
+.video-stage > .video-cover { display: grid; }
+@media (max-width: 700px) {
+  .workspace-preview { max-height: 96dvh; }
+  .video-volume-controls { display: none; }
+  .video-stage { border-radius: 0.5rem; }
+  .video-source-link { min-height: 2.75rem; }
+}
+.sidebar-backdrop { display: none; }
+@media (max-width: 700px) {
+  .sidebar-backdrop {
+    display: block; position: fixed; inset: 0; z-index: 1;
+    width: 100%; height: 100%; margin: 0; padding: 0; border: 0; border-radius: 0; background: #1117;
+  }
+}
+
+/* Use one navigation toggle and keep editor actions within reach on phones. */
+.sidebar-heading .menu-toggle { display: none; }
+@media (max-width: 700px) {
+  .top-bar .menu-button { z-index: auto; }
+  .sidebar-heading .menu-toggle {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 2.75rem; height: 2.75rem; padding: 0; margin: 0;
+  }
+  .project-editor-page { padding-bottom: calc(5.5rem + env(safe-area-inset-bottom)); }
+  .project-editor-page .project-editor-fields > .button-row {
+    position: fixed; inset: auto 0 0; z-index: 1;
+    display: flex; justify-content: flex-end; flex-wrap: nowrap;
+    padding: 0.75rem var(--space) calc(0.75rem + env(safe-area-inset-bottom));
+    margin: 0; border-radius: 0; border: 0; border-top: 1px solid var(--color-border);
+    background: var(--color-surface);
+  }
+}
+
+.video-stage .video-cover {
+  background: #25272b;
+}
+.video-help { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; margin-top: var(--space); }
+.video-help span { color: var(--color-muted); font-size: 0.9rem; }
+.video-help .video-source-link { margin-top: 0; }
+
+/* Give phone viewers a dedicated player with room for provider controls. */
+.mobile-video-launch { display: none; }
+.mobile-video-viewer { width: min(100%, 70rem); max-height: 96dvh; }
+.mobile-video-viewer .modal-content { min-width: 0; }
+.mobile-video-viewer .video-stage { max-height: 70dvh; }
+.mobile-video-viewer .video-stage video { object-fit: contain; }
+@media (max-width: 700px) {
+  .project-demo-video > .video-inline { display: none; }
+  .mobile-video-launch {
+    display: inline-flex; align-items: center; justify-content: center; gap: 0.6rem;
+    width: 100%; min-height: 3rem; margin: 0;
+  }
+  .mobile-video-viewer { width: 100%; max-width: 100%; }
+  .mobile-video-viewer .modal-content { padding: 0.5rem; }
+  .mobile-video-viewer .video-stage { border-radius: 0.4rem; }
+}
+
+@media (max-width: 700px) {
+  .mobile-video-launch {
+    min-height: 8rem; flex-direction: column;
+    border-radius: 0.75rem; background: #25272b;
+    color: white; text-decoration: none; font-weight: 700;
+  }
+  .mobile-video-launch:hover, .mobile-video-launch:focus-visible { color: white; background: #35383d; }
+  .project-demo-video > .video-help, .project-demo-video > .video-volume-controls { display: none; }
+}
+
+.video-cover, .mobile-video-launch { position: relative; isolation: isolate; overflow: hidden; }
+.video-thumbnail {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  object-fit: cover; z-index: -1; pointer-events: none;
+}
+.mobile-video-launch .video-thumbnail { opacity: 0.65; }
+.restore-pointer-focus:focus, .restore-pointer-focus:focus-visible,
+.restore-pointer-focus:focus-visible::after { outline: none !important; }
+
+.phone-drive-video {
+  display: grid;
+  gap: 0.75rem;
+  padding: 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.75rem;
+  background: var(--color-surface);
+}
+.phone-drive-video p { margin: 0; color: var(--color-muted); font-size: 0.9rem; }
+.phone-drive-video a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0.5rem;
+  border-radius: 0.5rem;
+  background: var(--color-primary);
+  color: white;
+  text-decoration: none;
+  font-weight: 600;
+}
+
+/* Phone layouts keep actions within reach and leave desktop layouts unchanged. */
+@media (max-width: 600px) {
+  .admin-main .top-bar {
+    flex-wrap: nowrap;
+    gap: 0.5rem;
+    padding: 0.5rem 0.75rem;
+  }
+  .top-bar > span {
+    flex: 1;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-size: 0.9rem;
+  }
+  .top-bar > button, .sidebar-heading .menu-toggle {
+    min-height: 2.75rem;
+    flex-shrink: 0;
+  }
+  .sidebar { width: min(19rem, 88vw); padding: 1rem; }
+  .sidebar .nav-link { min-height: 2.9rem; padding: 0.7rem; }
+  .sidebar nav { gap: 0.35rem; }
+  .page-content { padding: 1rem 0.75rem; }
+  .workspace-heading { gap: 0.75rem; margin-bottom: 1rem; }
+  .workspace-heading .button-row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+    width: 100%;
+  }
+  .workspace-heading .workspace-arrange-button,
+  .workspace-heading .project-add-link {
+    min-height: 2.75rem;
+    padding: 0.55rem;
+    text-align: center;
+    font-size: 0.9rem;
+  }
+  .project-list-filters { margin-top: 0.75rem; }
+  .visibility-tabs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.35rem;
+    margin: 0.75rem 0;
+  }
+  .visibility-tabs button { min-height: 2.6rem; }
+  .workspace-project-card {
+    padding: 0.9rem;
+    gap: 0.75rem;
+  }
+  .workspace-card-heading,
+  .workspace-card-heading.has-artwork,
+  .workspace-card-heading:not(.has-artwork) {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    padding-right: 2.8rem;
+  }
+  .workspace-card-heading.has-artwork .workspace-project-mark,
+  .workspace-card-heading .workspace-project-mark {
+    width: 3.5rem;
+    height: 3.5rem;
+    flex: 0 0 3.5rem;
+  }
+  .workspace-card-heading h2 { font-size: 1rem; overflow-wrap: anywhere; }
+  .workspace-card-tools { top: 0.9rem; right: 0.75rem; }
+  .workspace-card-tools .workspace-icon-action { min-width: 2.5rem; min-height: 2.5rem; }
+  .workspace-summary { line-height: 1.45; overflow-wrap: anywhere; }
+  .workspace-card-footer {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+  .workspace-card-footer > * { min-height: 2.75rem; text-align: center; font-size: 0.85rem; }
+  .workspace-card-footer > :only-child { grid-column: 1 / -1; }
+  .project-menu-panel { width: min(14rem, 70vw); }
+  .project-menu-panel button { min-height: 2.75rem; }
+  .arrange-list .button-row { display: flex; flex-wrap: nowrap; gap: 0.4rem; }
+  .arrange-list .button-row select { flex: 1; min-width: 0; min-height: 2.75rem; }
+  .arrange-list .button-row button { min-width: 2.75rem; min-height: 2.75rem; }
+  .modal-backdrop:has(.workspace-preview) { padding: 0; }
+  .workspace-preview {
+    width: 100%;
+    height: 100dvh;
+    max-height: 100dvh;
+    border-radius: 0;
+  }
+  .workspace-preview .modal-header {
+    padding: calc(0.5rem + env(safe-area-inset-top)) 0.75rem 0.5rem;
+  }
+  .workspace-preview .modal-content {
+    min-height: 0;
+    padding: 0.75rem 0.75rem calc(1rem + env(safe-area-inset-bottom));
+    overscroll-behavior: contain;
+  }
+  .workspace-preview .presentation-hero {
+    flex-direction: row;
+    align-items: flex-start;
+    gap: 0.75rem;
+    padding: 0.75rem;
+  }
+  .workspace-preview .presentation-hero .project-artwork {
+    width: 3.5rem;
+    height: 3.5rem;
+    flex: 0 0 3.5rem;
+  }
+  .workspace-preview .presentation-hero h2 { font-size: 1.25rem; overflow-wrap: anywhere; }
+  .workspace-preview .presentation-section { margin-top: 1rem; padding-top: 1rem; }
+  .workspace-preview .diagram-gallery { padding: 0.65rem; }
+  .workspace-preview .diagram-gallery .gallery-image-button { min-height: 0; }
+  .workspace-preview .project-demo-video { padding: 0.75rem; }
+  .project-editor-page > h1 { font-size: 1.5rem; }
+  .project-form-tools { align-items: flex-start; }
+  .project-panel-content, .project-form-panel > summary { padding: 0.75rem; }
+  .project-form-section { padding: 0.75rem; margin-bottom: 1rem; }
+  .project-editor-page .project-editor-fields > .button-row {
+    padding: 0.6rem 0.75rem calc(0.6rem + env(safe-area-inset-bottom));
+    gap: 0.5rem;
+  }
+  .project-editor-fields > .button-row button { flex: 1; min-height: 2.75rem; }
+  .project-form input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+  .project-form textarea, .project-list-filters input { font-size: 1rem; }
+  .portfolio-project-card { padding: 0.9rem; }
+  .portfolio-card-content .project-artwork { width: 4rem; height: 4rem; }
+}
+
+/* Phone reading layout. Use space between groups instead of nested boxes. */
+@media (max-width: 600px) {
+  .project-menu .workspace-icon-action,
+  .project-menu .workspace-icon-action:hover:not(:disabled),
+  .project-menu .workspace-icon-action:active {
+    color: var(--color-text);
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+  .workspace-card-heading, .workspace-card-heading.has-artwork,
+  .workspace-card-heading:not(.has-artwork) { padding-right: 3.1rem; }
+  .modal-backdrop:has(.phone-project-actions) {
+    align-items: end;
+    padding: 0;
+  }
+  .phone-project-actions {
+    width: 100%;
+    max-height: 85dvh;
+    border-radius: 1rem 1rem 0 0;
+  }
+  .phone-project-actions .modal-content {
+    padding: 0.75rem 1rem calc(1rem + env(safe-area-inset-bottom));
+  }
+  .phone-project-actions .modal-content > p { margin: 0 0 0.75rem; color: var(--color-muted); }
+  .phone-project-actions .project-menu-panel {
+    position: static;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    box-shadow: none;
+    gap: 0.35rem;
+  }
+  .phone-project-actions .project-menu-panel button,
+  .phone-project-actions .project-menu-panel button:hover:not(:disabled) {
+    min-height: 2.9rem;
+    text-align: left;
+    padding: 0.75rem;
+    border: 1px solid var(--color-border);
+    border-radius: 0.6rem;
+    background: var(--color-surface);
+    color: var(--color-text);
+  }
+  .phone-project-actions .project-menu-panel .menu-delete { color: #b42318; }
+  .admin-main .top-bar { min-height: 3.75rem; padding: 0.5rem 1rem; }
+  .admin-main .top-bar > button:not(.menu-button) { display: none; }
+  .page-content { padding: 1.25rem 1rem 2rem; }
+  .workspace-heading {
+    display: block;
+    margin-bottom: 1.25rem;
+    padding-bottom: 1.25rem;
+  }
+  .workspace-heading h1, .project-editor-page > h1 {
+    font-size: 1.7rem;
+    line-height: 1.2;
+  }
+  .workspace-heading p { max-width: 32rem; font-size: 0.95rem; }
+  .workspace-heading .button-row { margin-top: 1rem; }
+  .workspace-heading .button-row > :only-child { grid-column: 1 / -1; }
+  .project-list-filters { margin-top: 0; }
+  .project-list-filters input {
+    min-height: 3rem;
+    border-radius: 0.65rem;
+    margin-top: 0.5rem;
+  }
+  .visibility-tabs {
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    gap: 0.4rem;
+    padding: 0.25rem 0 0.6rem;
+    margin: 0.75rem 0 0;
+    scrollbar-width: thin;
+  }
+  .visibility-tabs button {
+    flex: 0 0 auto;
+    min-height: 2.6rem;
+    padding: 0.5rem 0.8rem;
+    white-space: nowrap;
+    border: 1px solid var(--color-border);
+    background: var(--color-surface);
+  }
+  .workspace-count { margin: 0.85rem 0; }
+  .workspace-project-list, .portfolio-project-grid { gap: 1rem; }
+  .workspace-project-card {
+    padding: 1rem;
+    gap: 1rem;
+    border-top: 1px solid var(--color-border);
+    border-radius: 0.9rem;
+    background: var(--color-surface);
+  }
+  .workspace-card-heading, .workspace-card-heading.has-artwork,
+  .workspace-card-heading:not(.has-artwork) {
+    align-items: flex-start;
+    gap: 0.75rem;
+    padding-right: 2.5rem;
+  }
+  .workspace-card-heading h2 { font-size: 1.1rem; }
+  .workspace-card-tools { top: 1rem; right: 0.85rem; }
+  .workspace-card-tools .workspace-icon-action { min-width: 2.5rem; min-height: 2.5rem; }
+  .workspace-summary { font-size: 1rem; line-height: 1.55; }
+  .workspace-project-card .technology-chips { gap: 0.4rem; }
+  .workspace-card-footer { padding-top: 0.85rem; }
+  .workspace-card-footer > * { padding: 0.5rem 0.35rem; }
+  .workspace-preview .modal-header {
+    min-height: 3.75rem;
+    border-radius: 0;
+    padding: calc(0.5rem + env(safe-area-inset-top)) 1rem 0.5rem;
+  }
+  .workspace-preview .modal-content {
+    padding: 1rem 1rem calc(1.5rem + env(safe-area-inset-bottom));
+  }
+  .workspace-preview .presentation-hero {
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    padding: 0.25rem 0 1rem;
+    gap: 0.85rem;
+  }
+  .workspace-preview .presentation-hero p,
+  .workspace-preview .presentation-section p { line-height: 1.6; }
+  .workspace-preview .presentation-section {
+    margin-top: 1.5rem;
+    padding-top: 1.25rem;
+  }
+  .workspace-preview .presentation-section > h3 { margin-bottom: 0.85rem; }
+  .workspace-preview .diagram-gallery {
+    padding: 0.85rem;
+    background: var(--color-surface);
+  }
+  .workspace-preview .screenshot-gallery .project-gallery {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.65rem;
+  }
+  .workspace-preview .screenshot-gallery figure { padding: 0.4rem; }
+  .workspace-preview .screenshot-gallery figcaption { padding: 0.15rem; }
+  .workspace-preview .screenshot-gallery .gallery-image-button { aspect-ratio: 4 / 3; }
+  .workspace-preview .project-visibility-controls { padding: 1rem; }
+  .workspace-preview .project-preview-buttons {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.65rem;
+  }
+  .workspace-preview .project-preview-buttons > * {
+    margin: 0;
+    justify-content: center;
+    min-height: 2.75rem;
+    text-align: center;
+  }
+  .workspace-preview .project-demo-video {
+    padding: 0.85rem;
+    background: var(--color-surface);
+  }
+  .project-form-tools { gap: 0.75rem; margin-bottom: 1rem; }
+  .project-form-panel { margin-bottom: 0.85rem; }
+  .project-form-panel > summary { padding: 1rem; }
+  .project-panel-content { padding: 1rem; }
+  .project-form-section { padding: 1rem 0.75rem; }
+  .project-form .form-field { margin: 1.15rem 0; }
+  .project-form .form-field > label { margin-bottom: 0.5rem; }
+  .project-editor-page .project-editor-fields > .button-row {
+    border-radius: 0;
+    box-shadow: 0 -0.25rem 1rem #20212412;
+  }
+  .portfolio-projects { margin: 1.5rem 0; }
+  .portfolio-project-card { padding: 1rem; }
+  .portfolio-card-content { gap: 0.75rem; }
+  .modal-backdrop:has(.gallery-viewer) { padding: 0; }
+  .gallery-viewer {
+    width: 100%;
+    height: 100dvh;
+    max-height: 100dvh;
+    border-radius: 0;
+  }
+  .gallery-viewer .modal-header {
+    padding: calc(0.5rem + env(safe-area-inset-top)) 1rem 0.5rem;
+  }
+  .gallery-viewer .modal-content {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 1rem;
+    padding: 1rem 1rem calc(1rem + env(safe-area-inset-bottom));
+  }
+  .gallery-viewer .modal-content > img { max-height: 65dvh; }
+  .gallery-viewer .button-row { display: grid; grid-template-columns: 1fr 1fr; }
+  .gallery-viewer .button-row button { margin: 0; min-height: 2.75rem; }
+  .workspace-preview .modal-header .icon-button,
+  .gallery-viewer .modal-header .icon-button { min-width: 2.75rem; min-height: 2.75rem; }
+  .project-panel-content .project-form-panel > summary { padding: 0.85rem; }
+  .project-panel-content .project-panel-content { padding: 0.75rem; }
+  .project-review { padding: 0.85rem; gap: 0.4rem; }
+  .visibility-options { gap: 0.65rem; }
+  .visibility-option { padding: 0.85rem; }
 }

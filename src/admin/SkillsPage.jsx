@@ -8,6 +8,7 @@ import ConfirmDialog from './components/ConfirmDialog.jsx';
 import CustomIconPicker from './components/CustomIconPicker.jsx';
 import Toast from './components/Toast.jsx';
 import SkillActions from './components/SkillActions.jsx';
+import { nextOrder } from '../shared/nextOrder.js';
 
 function sortGroups(data) {
   return Object.entries(data || {}).map(([id, group]) => ({ ...group, id, items: Object.entries(group.items || {}).map(([itemId, item]) => ({ ...item, id: itemId })).sort((a, b) => (a.order || 0) - (b.order || 0)) })).sort((a, b) => (a.order || 0) - (b.order || 0));
@@ -24,17 +25,18 @@ export default function SkillsPage() {
   useEffect(() => { readPath('skills').then(result => { if (result.error) setToast({ type: 'error', message: result.error }); else setGroups(sortGroups(result.data)); setLoading(false); }); }, []);
   function notify(type, message) { setToast({ type, message }); }
   function openGroup(group = null) { setGroupName(group?.name || ''); setModal({ type: 'group', group }); }
-  function openSkill(group = null, skill = null) { setSkillDraft(skill ? { ...skill, groupId: group.id } : { name: '', note: '', iconData: '', order: group?.items.length || 0, published: true, groupId: group?.id || '' }); setModal({ type: 'skill', group, skill }); }
+  function openSkill(group = null, skill = null) { setSkillDraft(skill ? { ...skill, groupId: group.id } : { name: '', note: '', iconData: '', order: nextOrder(group?.items || []), published: true, groupId: group?.id || '' }); setModal({ type: 'skill', group, skill }); }
   async function saveGroup(event) {
     event.preventDefault();
     if (!groupName.trim()) { notify('error', 'Group name is required.'); return; }
     setBusy(true);
     const group = modal.group;
-    const result = group ? await writePath(`skills/${group.id}/name`, groupName.trim()) : await pushItem('skills', { name: groupName.trim(), order: groups.length, published: true, items: {} });
+    const order = nextOrder(groups);
+    const result = group ? await writePath(`skills/${group.id}/name`, groupName.trim()) : await pushItem('skills', { name: groupName.trim(), order, published: true, items: {} });
     if (result.error) notify('error', result.error);
     else {
       if (group) setGroups(current => current.map(item => item.id === group.id ? { ...item, name: groupName.trim() } : item));
-      else setGroups(current => [...current, { id: result.data, name: groupName.trim(), order: current.length, published: true, items: [] }]);
+      else setGroups(current => [...current, { id: result.data, name: groupName.trim(), order, published: true, items: [] }]);
       notify('success', group ? 'Group renamed.' : 'Group added.'); setModal(null);
     }
     setBusy(false);
@@ -49,13 +51,16 @@ export default function SkillsPage() {
     const oldGroup = modal.group;
     let targetGroupId = skillDraft.groupId || groups.find(group => group.name === 'Skills')?.id;
     if (!targetGroupId) {
-      const created = await pushItem('skills', { name: 'Skills', order: groups.length, published: true });
+      const order = nextOrder(groups);
+      const created = await pushItem('skills', { name: 'Skills', order, published: true });
       if (created.error) { notify('error', created.error); setBusy(false); return; }
       targetGroupId = created.data;
-      setGroups(current => [...current, { id: targetGroupId, name: 'Skills', order: current.length, published: true, items: [] }]);
+      setGroups(current => [...current, { id: targetGroupId, name: 'Skills', order, published: true, items: [] }]);
     }
     const existing = modal.skill;
-    const value = { name, note: skillDraft.note.trim(), iconData: skillDraft.iconData || '', order: Number(skillDraft.order) || 0, published: Boolean(skillDraft.published) };
+    const targetGroup = groups.find(group => group.id === targetGroupId);
+    const order = !existing && !skillDraft.groupId ? nextOrder(targetGroup?.items || []) : Number(skillDraft.order) || 0;
+    const value = { name, note: skillDraft.note.trim(), iconData: skillDraft.iconData || '', order, published: Boolean(skillDraft.published) };
     let result;
     let newId = existing?.id;
     if (existing && targetGroupId === oldGroup.id) result = await writePath(`skills/${oldGroup.id}/items/${existing.id}`, value);

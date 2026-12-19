@@ -1,6 +1,9 @@
 // Edits the public profile fields stored at /profile.
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { pushItem, readPath, removePath, writePath } from '../shared/db.js';
+import { pushItem, readPath, removePath, writePath, writePaths } from '../shared/db.js';
+import { profileChanges } from './profileChanges.js';
+import useFormBack from '../shared/useFormBack.js';
+import { nextOrder } from '../shared/nextOrder.js';
 import TextField from './components/TextField.jsx';
 import TextArea from './components/TextArea.jsx';
 import Toggle from './components/Toggle.jsx';
@@ -31,9 +34,14 @@ function inferLinkType(url) {
   if (host === 'wa.me' || host === 'whatsapp.com') return 'WhatsApp';
   return null;
 }
-function normalizeProfile(value) { return { ...emptyProfile, ...(value || {}) }; }
+function normalizeProfile(value) {
+  return Object.fromEntries(Object.entries(emptyProfile).map(([field, fallback]) => [
+    field, typeof value?.[field] === typeof fallback ? value[field] : fallback
+  ]));
+}
 
 export default function AboutPage() {
+  const formBack = useFormBack();
   const [profile, setProfile] = useState(emptyProfile);
   const [savedProfile, setSavedProfile] = useState(emptyProfile);
   const [loading, setLoading] = useState(true);
@@ -114,7 +122,8 @@ export default function AboutPage() {
     event.preventDefault();
     if (!validate()) return;
     setSaving(true);
-    const result = await writePath('profile', profile);
+    const changes = profileChanges(profile, savedProfile);
+    const result = Object.keys(changes).length ? await writePaths(changes) : { error: null };
     if (result.error) setToast({ type: 'error', message: result.error });
     else { setSavedProfile(profile); setToast({ type: 'success', message: 'Profile saved.' }); }
     setSaving(false);
@@ -134,7 +143,7 @@ export default function AboutPage() {
     else { setHeroCutout(image?.preview || ''); setToast({ type: 'success', message: image ? 'Hero cutout saved.' : 'Hero cutout removed.' }); }
   }
   function openLinkEditor(link = null) {
-    setLinkDraft(link ? { ...link } : { type: 'GitHub', label: '', url: '', published: true, order: links.length, iconData: '' });
+    setLinkDraft(link ? { ...link } : { type: 'GitHub', label: '', url: '', published: true, order: nextOrder(links), iconData: '' });
     setLinkModal(link || { isNew: true });
   }
   async function saveLink(event) {
@@ -182,7 +191,7 @@ export default function AboutPage() {
   }
 
   if (loading) return <section><h1>About &amp; Links</h1><p role="status">Loading profile…</p></section>;
-  return <section className="profile-editor"><h1>About &amp; Links</h1><form onSubmit={saveProfile}>
+  return <section className="profile-editor"><h1>About &amp; Links</h1><form onSubmit={saveProfile} {...formBack}>
     <TextField label="Name" value={profile.name} onChange={event => update('name', event.target.value)} required hint="Your name as it appears on your portfolio." error={errors.name} />
     <TextField label="Headline" value={profile.headline} onChange={event => update('headline', event.target.value)} required hint="For example: Software Developer." error={errors.headline} />
     <TextArea label="Tagline" value={profile.tagline} onChange={event => update('tagline', event.target.value)} hint="Keep it to 40 words or fewer." wordLimit={40} error={errors.tagline} />
@@ -194,7 +203,7 @@ export default function AboutPage() {
     <Toggle label="Show open to work" checked={profile.openToWorkEnabled} onChange={event => update('openToWorkEnabled', event.target.checked)} hint="Turn the open to work message on or off." />
     <button type="submit" disabled={saving}>{saving ? 'Saving…' : 'Save'}</button>
   </form>
-  <section className="profile-photo-section"><h2>Profile photo</h2><ImagePicker kind="photo" label="Profile photo" hint="Images are resized and saved as WebP." initialImage={photoFull} initialThumbnail={photoThumb} onChange={savePhoto} /><ImagePicker kind="logo" label="Hero cutout (transparent background)" hint="Optional transparent hero image; saved separately." initialImage={heroCutout} maxWidth={Infinity} maxHeight={1400} showThumbnail={false} onChange={saveHeroCutout} /></section>
+  <section className="profile-photo-section"><h2>Profile photo</h2><ImagePicker kind="photo" label="Profile photo" hint="The original image is preserved. A small preview is generated." initialImage={photoFull} initialThumbnail={photoThumb} onChange={savePhoto} /><ImagePicker kind="logo" label="Hero cutout (transparent background)" hint="Optional transparent hero image; saved separately." initialImage={heroCutout} maxWidth={Infinity} maxHeight={1400} showThumbnail={false} onChange={saveHeroCutout} /></section>
   <ResumeSection profileName={profile.name} onToast={showToast} onResumeChange={setResumeMeta} />
   <section className="social-links-section"><div className="section-heading"><h2>Social links</h2><button type="button" onClick={() => openLinkEditor()}>Add link</button></div>
     {links.length === 0 ? <p>No social links yet.</p> : <ul className="social-link-list">{links.map((link, index) => <li key={link.id}><span className="social-link-title"><LinkIcon link={link} /><strong>{link.type === 'Other' ? (link.label || 'Other link') : (link.label || link.type)}</strong> · {link.type} · {link.published ? 'Published' : 'Hidden'} · Order {link.order}</span><div className="button-row"><button type="button" className="secondary-action" disabled={index === 0} aria-label={`Move ${link.label} up`} onClick={() => moveLink(index, -1)}>↑</button><button type="button" className="secondary-action" disabled={index === links.length - 1} aria-label={`Move ${link.label} down`} onClick={() => moveLink(index, 1)}>↓</button><button type="button" className="secondary-action" onClick={() => openLinkEditor(link)}>Edit</button><button type="button" className="danger-button" onClick={() => setDeleteLink(link)}>Delete</button></div></li>)}</ul>}

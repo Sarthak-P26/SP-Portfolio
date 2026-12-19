@@ -9,6 +9,8 @@ import ProjectPresentation, { ProjectTechnologies as TechnologyList, ProjectArtw
 import { sortProjects, moveProject, moveProjectTo, withProjectOrders } from '../shared/projectOrder.js';
 import { FaGithub, FaListOl, FaPlus } from 'react-icons/fa';
 import Modal from './components/Modal.jsx';
+import useOverlayHistory from '../shared/useOverlayHistory.js';
+import useFormBack from '../shared/useFormBack.js';
 
 function projectList(data) {
   const list = Object.entries(data || {}).map(([id, project]) => ({ ...project, id }));
@@ -21,7 +23,15 @@ function ProjectMark({ project }) {
 
 function ProjectMenu({ project, busy, onEdit, onPublish, onFeature, onDelete }) {
   const [open, setOpen] = useState(false);
+  const [phone, setPhone] = useState(() => window.matchMedia('(max-width: 600px)').matches);
   const menu = useRef(null);
+  useOverlayHistory(open && !phone, () => setOpen(false));
+  useEffect(() => {
+    const screen = window.matchMedia('(max-width: 600px)');
+    const update = () => setPhone(screen.matches);
+    screen.addEventListener('change', update);
+    return () => screen.removeEventListener('change', update);
+  }, []);
   useEffect(() => {
     if (!open) return;
     function dismiss(event) { if (!menu.current?.contains(event.target)) setOpen(false); }
@@ -34,16 +44,21 @@ function ProjectMenu({ project, busy, onEdit, onPublish, onFeature, onDelete }) 
     };
   }, [open]);
   function run(action) { setOpen(false); action(); }
+  const actions = <>
+    <button type="button" disabled={busy} onClick={() => run(onEdit)}>Edit project</button>
+    <button type="button" disabled={busy} onClick={() => run(onPublish)}>{project.published ? 'Hide from portfolio' : 'Publish to portfolio'}</button>
+    <button type="button" disabled={busy || !project.published} onClick={() => run(onFeature)}>{project.featured ? 'Remove from featured' : 'Add to featured'}</button>
+    {!project.published && <small>Publish first to feature.</small>}
+    <button type="button" className="menu-delete" disabled={busy} onClick={() => run(onDelete)}>Delete</button>
+  </>;
   return <div className="project-menu" ref={menu}>
     <button type="button" className="workspace-icon-action" aria-label={`Actions for ${project.name}`}
       aria-expanded={open} onClick={() => setOpen(current => !current)}>•••</button>
-    {open && <div className="project-menu-panel">
+    {open && phone ? <Modal title="Project actions" className="phone-project-actions" onClose={() => setOpen(false)}>
+      <p>{project.name}</p><div className="project-menu-panel">{actions}</div>
+    </Modal> : open && <div className="project-menu-panel">
       <small>Quick actions</small>
-      <button type="button" disabled={busy} onClick={() => run(onEdit)}>Edit project</button>
-      <button type="button" disabled={busy} onClick={() => run(onPublish)}>{project.published ? 'Hide from portfolio' : 'Publish to portfolio'}</button>
-      <button type="button" disabled={busy || !project.published} onClick={() => run(onFeature)}>{project.featured ? 'Remove from featured' : 'Add to featured'}</button>
-      {!project.published && <small>Publish first to feature.</small>}
-      <button type="button" className="menu-delete" disabled={busy} onClick={() => run(onDelete)}>Delete</button>
+      {actions}
     </div>}
   </div>;
 }
@@ -65,6 +80,11 @@ export default function ProjectsPage({ startAdding, onCountChange }) {
   const [arranging, setArranging] = useState(false);
   const [draggedId, setDraggedId] = useState(null);
   const [deleteId, setDeleteId] = useState(null);
+  const addFormBack = useFormBack(view === 'add');
+  useOverlayHistory(view === 'edit' || arranging, () => {
+    if (arranging) setArranging(false);
+    else setView(editOrigin);
+  });
   const selected = projects.find(project => project.id === selectedId);
   const deleteTarget = projects.find(project => project.id === deleteId);
   const filteredProjects = sortProjects(projects).filter(project => {
@@ -269,7 +289,7 @@ export default function ProjectsPage({ startAdding, onCountChange }) {
             </article>)}</div>}
           </>}
         </>}
-        {view === 'details' && selected && <Modal title="Project preview" className="workspace-preview" onClose={backToList}>
+        {view === 'details' && selected && <Modal title="Project preview" className="workspace-preview" historyEntry onClose={backToList}>
           <ProjectPresentation project={selected} hideLinks>
             <div className="presentation-admin-actions">
               <div className="project-visibility-controls">
@@ -290,7 +310,7 @@ export default function ProjectsPage({ startAdding, onCountChange }) {
             </div>
           </ProjectPresentation>
         </Modal>}
-        {(view === 'add' || (view === 'edit' && selected)) && <div className="project-editor-page">
+        {(view === 'add' || (view === 'edit' && selected)) && <div className="project-editor-page" {...addFormBack}>
           <h1>{view === 'edit' ? 'Edit project' : 'Add project'}</h1>
           <ProjectForm key={view === 'edit' ? selectedId : 'new'} project={view === 'edit' ? selected : null}
             onSave={saveProject} busy={busy}
