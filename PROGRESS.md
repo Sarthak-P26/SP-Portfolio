@@ -1,5 +1,15 @@
 # Project Progress
 
+## Current handoff
+
+- Prepared the repository handoff for GitHub. The local `PROJECT_HANDOFF.md` is excluded through `.gitignore`; this progress file remains tracked.
+- No Git remote was configured at preparation time. Add the intended GitHub repository as `origin` before pushing.
+
+- Stage 10 is complete and committed as `a49c086` with message `Complete Stage 10 projects workspace and polish`. Stage 9 was committed as `95b7a6e`.
+- Update this file and the local, Git-ignored `PROJECT_HANDOFF.md` throughout future work and before ending each meaningful task or stage. The handoff should explain current state and next steps to a new Codex account.
+- Education management is the suggested next stage. Agree on scope before implementing. Admin design and public portfolio design follow the admin functionality.
+- Verification at the Stage 10 commit passed 19 automated tests and built both entries.
+
 ## Project drafts and hosted demos
 
 - Removed local video uploads from the project editor. Existing uploaded videos remain available until removed or replaced with a hosted link.
