@@ -2,6 +2,8 @@
 
 ## Current handoff
 
+- Restored the two generated build/cache files to their committed versions. The project source remains unchanged. GitHub upload still requires a repository URL.
+
 - Prepared the repository handoff for GitHub. The local `PROJECT_HANDOFF.md` is excluded through `.gitignore`; this progress file remains tracked.
 - No Git remote was configured at preparation time. Add the intended GitHub repository as `origin` before pushing.
 
