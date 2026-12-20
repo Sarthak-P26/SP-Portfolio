@@ -2,13 +2,17 @@
 let sequence = 0;
 
 export function createId(browserCrypto = globalThis.crypto) {
-  if (typeof browserCrypto?.randomUUID === 'function') return browserCrypto.randomUUID();
+  try {
+    if (typeof browserCrypto?.randomUUID === 'function') return browserCrypto.randomUUID();
+  } catch { /* Some browsers expose the API but disallow its use. */ }
 
   // getRandomValues also works on most browsers over a local HTTP connection.
-  if (typeof browserCrypto?.getRandomValues === 'function') {
-    const bytes = browserCrypto.getRandomValues(new Uint8Array(16));
-    return Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
-  }
+  try {
+    if (typeof browserCrypto?.getRandomValues === 'function') {
+      const bytes = browserCrypto.getRandomValues(new Uint8Array(16));
+      return Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
+    }
+  } catch { /* Fall back when crypto is unavailable. */ }
 
   // Older browsers can still create distinct local UI IDs.
   sequence += 1;

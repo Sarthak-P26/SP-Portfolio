@@ -14,3 +14,8 @@ test('uses random bytes when UUID is unavailable', () => {
 test('creates distinct local IDs without browser crypto', () => {
   assert.notEqual(createId(null), createId(null));
 });
+
+test('falls back when exposed crypto methods throw', () => {
+  const blocked = () => { throw new Error('Unavailable'); };
+  assert.match(createId({ randomUUID: blocked, getRandomValues: blocked }), /^local-/);
+});

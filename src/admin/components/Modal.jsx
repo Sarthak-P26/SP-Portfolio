@@ -1,8 +1,8 @@
 // Reusable dialog with Escape, backdrop, scroll locking, and internal scrolling.
 import { useEffect, useRef } from 'react';
 import useOverlayHistory from '../../shared/useOverlayHistory.js';
+import { lockDocumentScroll } from '../../shared/documentScrollLock.js';
 const openDialogs = [];
-let originalBodyOverflow = '';
 export default function Modal({ title, onClose, children, className = '', historyEntry = true, suppressRestoreOutline = false }) {
   const panel = useRef(null);
   const close = useRef(onClose);
@@ -12,9 +12,8 @@ export default function Modal({ title, onClose, children, className = '', histor
     const element = panel.current;
     const previousFocus = document.activeElement;
     const keyboardFocus = previousFocus?.matches?.(':focus-visible');
-    if (!openDialogs.length) originalBodyOverflow = document.body.style.overflow;
     openDialogs.push(element);
-    document.body.style.overflow = 'hidden';
+    const unlockScroll = lockDocumentScroll();
     element.querySelector('button')?.focus();
     function onKeyDown(event) {
       if (openDialogs[openDialogs.length - 1] !== element) return;
@@ -30,7 +29,7 @@ export default function Modal({ title, onClose, children, className = '', histor
     return () => {
       const index = openDialogs.indexOf(element);
       if (index >= 0) openDialogs.splice(index, 1);
-      if (!openDialogs.length) document.body.style.overflow = originalBodyOverflow;
+      unlockScroll();
       window.removeEventListener('keydown', onKeyDown);
       if (previousFocus?.isConnected) {
         if (!keyboardFocus || suppressRestoreOutline) {

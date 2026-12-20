@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { FaCertificate, FaCheck, FaCopy, FaExternalLinkAlt, FaListOl, FaPlus } from 'react-icons/fa';
 import { readPath, writePaths } from '../shared/db.js';
 import { createId } from '../shared/createId.js';
+import { copyText, offerSelectableText } from '../shared/copyText.js';
 import { useUnsavedWork } from '../shared/useUnsavedWork.js';
 import { certificateRecord, certificateSkills, emptyCertificate, validateCertificate } from '../shared/certificates.js';
 import { TechnologyIcon } from '../shared/technologies.jsx';
@@ -191,24 +192,8 @@ function CertificateDetails({ entry, skills, onClose }) {
     setLoading(false);
   }
   async function copyCredentialId() {
-    let copied = false;
-    if (navigator.clipboard?.writeText) {
-      try {
-        await navigator.clipboard.writeText(entry.credentialId);
-        copied = true;
-      } catch { /* Use the selection-based fallback below when clipboard access is blocked. */ }
-    }
-    if (!copied) {
-      const field = document.createElement('textarea');
-      field.value = entry.credentialId;
-      field.setAttribute('readonly', '');
-      field.style.position = 'fixed';
-      field.style.opacity = '0';
-      document.body.appendChild(field);
-      field.select();
-      try { copied = document.execCommand('copy'); } catch { copied = false; }
-      field.remove();
-    }
+    const copied = await copyText(entry.credentialId);
+    if (!copied) offerSelectableText(entry.credentialId, 'Select and copy the credential ID');
     setCopyMessage(copied ? 'Credential ID copied.' : 'Could not copy. Select the ID and copy it manually.');
   }
   return <>

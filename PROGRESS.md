@@ -2,6 +2,28 @@
 
 ## Current state
 
+- Final dashboard and navigation verification passed all 95 tests and the production build. Rules JSON parses, dashboard static searches found no inline hex colors or console logs, and visitor demo code is absent from the build. Browser permission blocked a fresh local visual check. Live Firebase and physical phone checks remain unverified. The build retains the known large-chunk warning.
+
+- Mobile menu open and close buttons now have a stronger neutral border and a subtle pressed state. All 95 tests and the build pass with the known large-chunk warning. Verify the touch appearance on a physical phone.
+
+- Mobile drawer open and close buttons now retain neutral styling during touch hover and press, with native tap highlighting suppressed on navigation controls. All 95 tests and the build pass. Physical splash behavior remains unverified.
+
+- Mobile navigation highlight no longer slides during drawer dismissal. Skills cards now group their 44px arrow and action buttons consistently. Chrome simulated-data checks at 320 and 390px found no document overflow. All 95 tests and the build pass with the known warning. Physical phone appearance remains unverified.
+
+- Fixed the mobile menu requiring a second tap after a swipe. Chrome touch emulation confirmed one-tap reopening. All 95 tests and the build pass with the known warning. Physical phone behavior remains unverified.
+
+- Dashboard review fixed chart tooltips being cleared by unrelated updates. Chrome simulated-data checks passed across five widths, section taps, drag transforms, Back and drawer unlock. Full-page screenshot dimensions matched the document. All 95 tests and the build pass with the known warning. Physical phone and live Firebase remain unverified.
+
+- Mobile drawer dragging now follows the finger, fades the backdrop proportionally and settles by distance or flick speed. The active section highlight shares the drawer's motion timing. Chrome touch emulation verified intermediate transforms, section taps, dismissal and Back. All 95 tests and the build pass with the known warning. Physical phone feel remains unverified.
+
+- Fixed mobile section selection. Closing the drawer after a link tap previously ran history cleanup and returned to the old route. Selection now replaces the temporary drawer entry. Chrome touch emulation verified all sections, swipe dismissal and Back. All 94 tests and the build pass with the known large-chunk warning. Physical phone behavior remains unverified.
+
+- The phone navigation drawer closes on a deliberate left swipe. Vertical scrolling remains available inside it. All 93 tests and the build pass with the known large-chunk warning. Physical Android swipe behavior remains unverified.
+
+- Admin layout now scrolls the document. Desktop navigation and the top bar are sticky, and mobile drawers and dialogs share a reference-counted scroll lock. Route changes reset window scroll.
+- Clipboard and crypto fallbacks were hardened. Chrome with simulated data checked all eight admin sections and the public page at 320, 390, 768, 1024 and 1440px without document-width overflow or runtime exceptions. Full-document screenshots matched document height for Dashboard, Projects and Messages. An HTTP mock login passed without clipboard, UUID or Web Locks APIs.
+- All 92 tests and the build pass with the known large-chunk warning. Real Android pull-to-refresh, DevTools menu capture, live Firebase and visual polish remain unverified.
+
 - Stage 13 Admin Dashboard is complete. The stage includes dashboard widgets, live visitor analytics, shared inbox retry, responsive chart labels and the pending admin session and draft safeguards. All 88 tests and the production build pass with the known large-chunk warning.
 
 - Phone Year chart labels are now Jan, Mar, Jun, Sep and Dec. Desktop remains unchanged. All 88 tests and the build pass with the known large-chunk warning.

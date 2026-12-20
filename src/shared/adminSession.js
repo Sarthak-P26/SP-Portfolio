@@ -1,3 +1,5 @@
+import { createId } from './createId.js';
+
 export const ADMIN_UID = '9D74R9T0AGaTlqcvikd7vpg93c33';
 export const SESSION_KEY = 'portfolio.adminSession';
 export const REMINDER_DELAY = 60 * 60 * 1000;
@@ -28,7 +30,13 @@ export function readAdminSession() {
 
 export function startAdminSession() {
   const now = Date.now();
-  const token = Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2, '0')).join('');
+  let token;
+  try {
+    token = Array.from(globalThis.crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2, '0')).join('');
+  } catch {
+    // This marker coordinates tabs. Firebase still authenticates the user.
+    token = createId(null);
+  }
   const session = { token, loginAt: now, lastActiveAt: now };
   document.cookie = `portfolio_admin_session=${token}; Path=/; SameSite=Strict${location.protocol === 'https:' ? '; Secure' : ''}`;
   localStorage.setItem(SESSION_KEY, JSON.stringify(session));

@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import { removePath, subscribePath, writePath } from '../shared/db.js';
 import { filterMessages, sortMessages } from '../shared/messages.js';
+import { copyText, offerSelectableText } from '../shared/copyText.js';
 import ConfirmDialog from './components/ConfirmDialog.jsx';
 import Toast from './components/Toast.jsx';
 
@@ -72,18 +73,13 @@ export default function MessagesPage({ onUnreadCountChange, newMessageIds = [], 
     }
   }
   async function copyEmail(email) {
-    try {
-      if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(email);
-      else {
-        const input = document.createElement('textarea');
-        input.value = email; input.setAttribute('readonly', ''); input.style.position = 'fixed'; input.style.opacity = '0';
-        document.body.appendChild(input); input.select();
-        const copied = document.execCommand('copy'); input.remove();
-        if (!copied) throw new Error('Copy failed');
-      }
+    if (await copyText(email)) {
       setCopiedEmail(email);
       window.setTimeout(() => setCopiedEmail(current => current === email ? '' : current), 1400);
-    } catch { setToast({ type: 'error', message: 'Could not copy the email address.' }); }
+    } else {
+      offerSelectableText(email, 'Select and copy the email address');
+      setToast({ type: 'error', message: 'Automatic copying is unavailable.' });
+    }
   }
   async function deleteMessage() {
     if (!deleting) return;

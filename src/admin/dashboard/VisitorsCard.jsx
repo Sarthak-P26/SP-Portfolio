@@ -36,7 +36,7 @@ export default function VisitorsCard({ state, today, onRetry }) {
           <div><dt>vs previous</dt><dd><Chip tone={range.comparison.tone}>{range.comparison.label}</Chip></dd></div>
           <div><dt>Best day</dt><dd title={bestLabel}>{bestLabel}</dd></div>
         </dl>
-        <VisitorBars key={`${period}-${year}`} points={range.points} period={period} today={today} summary={summary} />
+        <VisitorBars key={`${period}-${year}-${today}`} points={range.points} period={period} today={today} summary={summary} />
       </>}
   </Card>;
 }

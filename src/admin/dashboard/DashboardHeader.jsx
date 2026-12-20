@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Button, Icon, Skeleton } from './primitives.jsx';
 import { firstNameFrom } from './dashboardHelpers.js';
+import { lockDocumentScroll } from '../../shared/documentScrollLock.js';
 
 const addLinks = [
   ['Project', '#/add-project'], ['Certificate', '#/add-certificate'],
@@ -37,8 +38,7 @@ function AddMenu() {
   }, []);
   useEffect(() => {
     if (!open) return;
-    const previousOverflow = document.body.style.overflow;
-    if (phone) document.body.style.overflow = 'hidden';
+    const unlockScroll = phone ? lockDocumentScroll() : null;
     panel.current?.querySelector('a')?.focus();
     function close() { setOpen(false); trigger.current?.focus(); }
     function outside(event) { if (!root.current?.contains(event.target)) close(); }
@@ -55,7 +55,7 @@ function AddMenu() {
     document.addEventListener('focusin', focusOutside);
     document.addEventListener('keydown', keydown);
     return () => {
-      if (phone) document.body.style.overflow = previousOverflow;
+      unlockScroll?.();
       document.removeEventListener('pointerdown', outside);
       document.removeEventListener('focusin', focusOutside);
       document.removeEventListener('keydown', keydown);

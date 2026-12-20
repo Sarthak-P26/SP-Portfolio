@@ -38,7 +38,6 @@ export default function VisitorBars({ points, period, today, summary, sample = f
     observer.observe(node);
     return () => { observer.disconnect(); window.removeEventListener('resize', measure); };
   }, [period]);
-  useEffect(() => setActive(null), [points, period, sample]);
   useEffect(() => {
     if (active == null) return;
     function outside(event) { if (!ref.current?.contains(event.target)) setActive(null); }

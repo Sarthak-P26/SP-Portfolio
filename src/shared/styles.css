@@ -12,6 +12,9 @@
   --space: 1rem;
   --space-large: 1.5rem;
   --radius: 0.6rem;
+  --nav-active-background: #e9eefc;
+  --navigation-duration: 200ms;
+  --navigation-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 * { box-sizing: border-box; }
@@ -48,7 +51,10 @@ body:has(.admin-layout) { padding: 0; }
 .sidebar-title { margin: 0 0 var(--space); padding: var(--space-small); font-size: 1.1rem; font-weight: 700; }
 .sidebar nav { display: grid; gap: 0.25rem; }
 .nav-link { display: flex; justify-content: space-between; align-items: center; padding: 0.7rem var(--space-small); border-radius: 0.35rem; color: var(--color-text); text-decoration: none; }
-.nav-link:hover { background: var(--color-background); }
+.nav-link:hover { background: transparent; }
+@media (hover: hover) and (pointer: fine) {
+  .nav-link:hover:not(.active) { background: var(--color-background); }
+}
 .nav-link.active { color: var(--color-primary); background: #e9eefc; font-weight: 700; }
 .count-badge { min-width: 1.4rem; padding: 0.1rem 0.35rem; border-radius: 1rem; color: var(--color-muted); background: var(--color-background); text-align: center; font-size: 0.8rem; }
 .sidebar-logout { margin-top: auto; color: var(--color-text); background: var(--color-background); text-align: left; }
@@ -264,6 +270,24 @@ body:has(.admin-layout) { padding: 0; }
   .skill-menu-trigger { display: inline-grid; width: 2.75rem; height: 2.75rem; place-items: center; padding: 0; background: var(--color-surface); border-radius: 0.65rem; }
   .skill-menu-trigger:hover:not(:disabled) { color: var(--color-primary); background: var(--color-surface); border-color: var(--color-primary); }
   .skill-add { min-height: 2.75rem; margin-top: 0.35rem; }
+  .skills-page .skill-list li {
+    padding: 0.5rem; gap: 0.35rem; border: 1px solid var(--color-border); border-radius: 0.75rem;
+  }
+  .skills-page .skill-item-open,
+  .skills-page .skill-item-open:hover:not(:disabled) {
+    min-height: 3.5rem; padding: 0.25rem; border: 0; background: transparent; box-shadow: none;
+  }
+  .skills-page .skill-item-copy .workspace-status { justify-self: start; }
+  .skills-page .skill-row-actions {
+    width: 100%; margin: 0; padding-top: 0.35rem; border-top: 1px solid var(--color-border);
+    justify-content: flex-end;
+  }
+  .skills-page .skill-row-actions .skill-order-actions { margin-right: 0; }
+  .skills-page .skill-order-actions button,
+  .skills-page .skill-menu-trigger {
+    width: 2.75rem; height: 2.75rem; min-width: 2.75rem; padding: 0; margin: 0;
+  }
+  .skills-page .skill-group-tools { justify-content: flex-end; }
 }
 
 /* Project management keeps the same simple styles at every screen size. */
@@ -431,7 +455,6 @@ body:has(.admin-layout) { padding: 0; }
 @media (max-width: 700px) {
   .admin-layout .sidebar-backdrop { z-index: 20; }
   .admin-layout .sidebar { z-index: 21; }
-  body:has(.admin-layout .sidebar-open) { overflow: hidden; }
 }
 
 /* Shared project presentation */
@@ -1442,12 +1465,70 @@ body:has(.admin-layout) { padding: 0; }
 }
 .education-editor .modal-header { border-bottom: 1px solid var(--color-border); background: var(--color-background); }
 
-/* The admin content scrolls independently of the navigation and dialogs. */
-.admin-layout { height: 100dvh; min-height: 0; overflow: hidden; }
-.admin-main { min-height: 0; overflow-y: auto; overscroll-behavior-y: contain; }
-.admin-layout .sidebar { min-height: 0; overflow-y: auto; }
-.admin-layout:has(.modal-backdrop) .admin-main,
-.admin-layout:has(.sidebar-open) .admin-main { overflow-y: hidden; }
+/* The document scrolls; navigation stays in view. */
+.admin-layout { min-height: 100vh; min-height: 100dvh; }
+.admin-layout .sidebar {
+  position: sticky; top: 0; align-self: flex-start;
+  height: 100vh; height: 100dvh; min-height: 0; overflow-y: auto;
+}
+.admin-main .top-bar { position: sticky; top: 0; z-index: 4; }
+html:has(.admin-layout) { scroll-padding-top: 5rem; }
+.admin-layout .sidebar nav { position: relative; isolation: isolate; }
+.admin-layout .sidebar nav::before {
+  content: ''; position: absolute; top: 0; left: 0; right: 0; z-index: -1;
+  height: var(--nav-highlight-height, 0px); border-radius: 0.35rem;
+  background: var(--nav-active-background); pointer-events: none;
+  transform: translateY(var(--nav-highlight-y, 0px));
+}
+.admin-layout .sidebar nav[data-highlight-ready]::before {
+  transition: transform var(--navigation-duration) var(--navigation-ease), height var(--navigation-duration) var(--navigation-ease);
+}
+.admin-layout .sidebar nav .nav-link.active { background: transparent; }
+@media (max-width: 700px) {
+  .admin-layout .sidebar nav[data-highlight-ready]::before { transition: none; }
+  .admin-layout .sidebar .nav-link { -webkit-tap-highlight-color: transparent; }
+  .admin-layout .menu-button { touch-action: manipulation; }
+  .admin-layout .menu-button,
+  .admin-layout .sidebar-heading .menu-toggle {
+    color: var(--color-text); background: var(--color-surface);
+    border: 1px solid color-mix(in srgb, var(--color-muted) 55%, var(--color-border));
+    box-shadow: 0 1px 2px rgb(32 33 36 / 0.12);
+    -webkit-tap-highlight-color: transparent;
+  }
+  .admin-layout .menu-button:hover:not(:disabled),
+  .admin-layout .sidebar-heading .menu-toggle:hover:not(:disabled),
+  .admin-layout .menu-button:active,
+  .admin-layout .sidebar-heading .menu-toggle:active {
+    color: var(--color-text); background: var(--color-surface);
+    border-color: color-mix(in srgb, var(--color-muted) 55%, var(--color-border));
+  }
+  .admin-layout .menu-button:active:not(:disabled),
+  .admin-layout .sidebar-heading .menu-toggle:active:not(:disabled) { background: #e4e7eb; }
+  .admin-layout .sidebar-backdrop { -webkit-tap-highlight-color: transparent; }
+  .admin-layout .sidebar {
+    position: fixed; top: 0; height: 100vh; height: 100dvh; touch-action: pan-y pinch-zoom;
+    transform: translate3d(-100%, 0, 0); visibility: hidden; pointer-events: none;
+    transition: transform var(--navigation-duration) var(--navigation-ease), visibility 0s linear var(--navigation-duration);
+  }
+  .admin-layout .sidebar.sidebar-open {
+    visibility: visible; pointer-events: auto; transform: translate3d(var(--drawer-offset, 0px), 0, 0);
+    transition: transform var(--navigation-duration) var(--navigation-ease), visibility 0s;
+  }
+  .admin-layout .sidebar-backdrop {
+    opacity: 0; visibility: hidden; pointer-events: none;
+    transition: opacity var(--navigation-duration) var(--navigation-ease), visibility 0s linear var(--navigation-duration);
+  }
+  .admin-layout .sidebar-backdrop.is-open {
+    opacity: var(--drawer-progress, 1); visibility: visible; pointer-events: auto;
+    transition: opacity var(--navigation-duration) var(--navigation-ease), visibility 0s;
+  }
+  .admin-layout .sidebar-backdrop:hover:not(:disabled) { background: #1117; }
+  .admin-layout .sidebar.is-dragging, .admin-layout .sidebar-backdrop.is-dragging { transition: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .admin-layout .sidebar, .admin-layout .sidebar.sidebar-open, .admin-layout .sidebar-backdrop,
+  .admin-layout .sidebar-backdrop.is-open, .admin-layout .sidebar nav[data-highlight-ready]::before { transition: none; }
+}
 .education-page { padding-bottom: 2rem; }
 .modal-backdrop:has(.education-editor) { grid-template-rows: minmax(0, 1fr); }
 .education-editor {

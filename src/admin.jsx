@@ -1,5 +1,5 @@
 // Provides the admin sign-in page and a placeholder dashboard after authentication.
-import React, { Component, lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import React, { Component, lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { onAuthStateChanged, sendPasswordResetEmail, signInWithEmailAndPassword, signOut } from 'firebase/auth';
 import { auth } from './shared/firebase.js';
@@ -10,6 +10,9 @@ import { clearReadCache, subscribePath } from './shared/db.js';
 import useDashboardData, { certificatePublishedCount, failed, projectSummary, ready } from './admin/dashboard/useDashboardData.js';
 import { newestMessageId } from './shared/messages.js';
 import useOverlayHistory from './shared/useOverlayHistory.js';
+import { lockDocumentScroll } from './shared/documentScrollLock.js';
+import { drawerOffset, isDrawerDrag, shouldCloseDrawer } from './shared/drawerSwipe.js';
+import { navigateFromDrawer } from './shared/adminNavigation.js';
 import Modal from './admin/components/Modal.jsx';
 import './shared/styles.css';
 
@@ -72,7 +75,62 @@ function DashboardShell({ user, onLogOut }) {
   const [pendingNavigation, setPendingNavigation] = useState(null);
   const setCertificateDirty = useCallback(value => { certificateDirty.current = value; }, []);
   const [menuOpen, setMenuOpen] = useState(false);
+  const lastTouchOpen = useRef(0);
+  const drawerTouch = useRef(null);
+  const suppressDrawerClickUntil = useRef(0);
+  const sidebar = useRef(null);
+  const backdrop = useRef(null);
+  const navigation = useRef(null);
+  function startDrawerSwipe(event) {
+    if (!menuOpen || event.touches.length !== 1) { drawerTouch.current = null; return; }
+    const touch = event.touches[0];
+    drawerTouch.current = { x: touch.clientX, y: touch.clientY, id: touch.identifier,
+      time: event.timeStamp, width: sidebar.current?.clientWidth || 0, dragging: false };
+  }
+  function moveDrawerSwipe(event) {
+    const start = drawerTouch.current;
+    if (!start || event.touches.length !== 1) return;
+    const touch = [...event.touches].find(item => item.identifier === start.id);
+    if (!touch) return;
+    const dx = touch.clientX - start.x, dy = touch.clientY - start.y;
+    if (!start.dragging && !isDrawerDrag(dx, dy)) {
+      if (Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx)) drawerTouch.current = null;
+      return;
+    }
+    start.dragging = true;
+    const offset = drawerOffset(dx, start.width);
+    sidebar.current?.classList.add('is-dragging');
+    backdrop.current?.classList.add('is-dragging');
+    sidebar.current?.style.setProperty('--drawer-offset', `${offset}px`);
+    backdrop.current?.style.setProperty('--drawer-progress', String(1 + offset / Math.max(1, start.width)));
+  }
+  function resetDrawerSwipe() {
+    drawerTouch.current = null;
+    sidebar.current?.classList.remove('is-dragging');
+    backdrop.current?.classList.remove('is-dragging');
+    sidebar.current?.style.removeProperty('--drawer-offset');
+    backdrop.current?.style.removeProperty('--drawer-progress');
+  }
+  function endDrawerSwipe(event) {
+    const start = drawerTouch.current;
+    const touch = [...event.changedTouches].find(item => item.identifier === start?.id);
+    const close = start?.dragging && touch && shouldCloseDrawer(start, { x: touch.clientX, y: touch.clientY }, start.width, event.timeStamp - start.time);
+    if (start?.dragging) suppressDrawerClickUntil.current = performance.now() + 250;
+    resetDrawerSwipe();
+    if (close) setMenuOpen(false);
+  }
+  useLayoutEffect(() => { if (!menuOpen) resetDrawerSwipe(); }, [menuOpen]);
   useOverlayHistory(menuOpen, () => setMenuOpen(false));
+  useEffect(() => {
+    if (!menuOpen) return;
+    const unlock = lockDocumentScroll();
+    const media = window.matchMedia('(max-width: 700px)');
+    const closeOnDesktop = () => { if (!media.matches) setMenuOpen(false); };
+    closeOnDesktop();
+    media.addEventListener('change', closeOnDesktop);
+    return () => { media.removeEventListener('change', closeOnDesktop); unlock(); };
+  }, [menuOpen]);
+  useLayoutEffect(() => { window.scrollTo({ top: 0, behavior: 'instant' }); }, [route]);
   useEffect(() => {
     if (!menuOpen) return;
     function closeOnEscape(event) { if (event.key === 'Escape') setMenuOpen(false); }
@@ -154,7 +212,23 @@ function DashboardShell({ user, onLogOut }) {
   }, []);
   const activePage = adminPages.find(page => page.route === route) || { name: 'Component demo' };
   const sectionRoute = route === 'add-certificate' ? 'certificates' : route === 'add-skill' ? 'skills' : route;
+  useLayoutEffect(() => {
+    const nav = navigation.current;
+    if (!nav) return;
+    function measure() {
+      const link = nav.querySelector('[aria-current="page"]');
+      nav.style.setProperty('--nav-highlight-height', `${link?.offsetHeight || 0}px`);
+      nav.style.setProperty('--nav-highlight-y', `${link?.offsetTop || 0}px`);
+    }
+    measure();
+    const frame = requestAnimationFrame(() => { nav.dataset.highlightReady = 'true'; });
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
+    observer?.observe(nav);
+    window.addEventListener('resize', measure);
+    return () => { cancelAnimationFrame(frame); observer?.disconnect(); window.removeEventListener('resize', measure); };
+  }, [sectionRoute]);
   function logOut() {
+    setMenuOpen(false);
     if (certificateDirty.current) setPendingNavigation('logout');
     else onLogOut();
   }
@@ -177,17 +251,31 @@ function DashboardShell({ user, onLogOut }) {
   }
 
   return <div className="admin-layout">
-    {menuOpen && <button className="sidebar-backdrop" aria-label="Close navigation" onClick={() => setMenuOpen(false)} />}
-    <aside className={`sidebar${menuOpen ? ' sidebar-open' : ''}`}>
+    <button ref={backdrop} className={`sidebar-backdrop${menuOpen ? ' is-open' : ''}`} aria-label="Close navigation"
+      aria-hidden={!menuOpen} tabIndex={menuOpen ? 0 : -1} onClick={() => {
+        // Ignore the compatibility click retargeted here after a touch opens the drawer.
+        if (performance.now() - lastTouchOpen.current > 400) setMenuOpen(false);
+      }} />
+    <aside ref={sidebar} className={`sidebar${menuOpen ? ' sidebar-open' : ''}`}
+      onClickCapture={event => {
+        if (performance.now() < suppressDrawerClickUntil.current) { event.preventDefault(); event.stopPropagation(); }
+      }}
+      onTouchStart={startDrawerSwipe} onTouchMove={moveDrawerSwipe} onTouchEnd={endDrawerSwipe} onTouchCancel={resetDrawerSwipe}>
       <div className="sidebar-heading"><p className="sidebar-title">Admin</p>
         {menuOpen && <button className="menu-toggle" aria-label="Close navigation" aria-expanded="true" onClick={() => setMenuOpen(false)}>×</button>}
       </div>
-      <nav aria-label="Admin navigation">
+      <nav ref={navigation} aria-label="Admin navigation">
         {adminPages.map(page => <a key={page.route} href={`#/${page.route}`}
           onClick={event => {
             if (certificateDirty.current && page.route !== route) {
               event.preventDefault(); setMenuOpen(false); setPendingNavigation(page.route);
+              return;
             }
+            if (menuOpen && page.route !== route) {
+              event.preventDefault();
+              navigateFromDrawer(page.route);
+            }
+            setMenuOpen(false);
           }} className={sectionRoute === page.route ? 'nav-link active' : 'nav-link'} aria-current={sectionRoute === page.route ? 'page' : undefined}>
           <span>{page.name}</span>{page.count !== undefined && <span className="count-badge">{page.route === 'projects' ? projectCount : page.route === 'certificates' ? certificateCount : page.route === 'messages' ? unreadMessageCount : page.count}</span>}
         </a>)}
@@ -195,7 +283,10 @@ function DashboardShell({ user, onLogOut }) {
       <button className="sidebar-logout" onClick={logOut}>Logout</button>
     </aside>
     <section className="admin-main">
-      <header className="top-bar">{!menuOpen && <button className="menu-button menu-toggle" aria-label="Open navigation" aria-expanded="false" onClick={() => setMenuOpen(true)}>☰</button>}<span>{user.email}</span><button type="button" className={`message-notification-button${newMessageIds.length ? ' has-new' : ''}`} aria-label={`Open messages${unreadMessageCount ? `, ${unreadMessageCount} unread` : ''}`} title="Messages" onClick={() => openMessages()}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" /></svg>{unreadMessageCount > 0 && <span className="message-notification-badge">{unreadMessageCount}</span>}</button><button onClick={logOut}>Log out</button></header>
+      <header className="top-bar">{!menuOpen && <button type="button" className="menu-button menu-toggle" aria-label="Open navigation" aria-expanded="false"
+        onPointerUp={event => {
+          if (event.pointerType === 'touch') { lastTouchOpen.current = performance.now(); setMenuOpen(true); }
+        }} onClick={() => setMenuOpen(true)}>☰</button>}<span>{user.email}</span><button type="button" className={`message-notification-button${newMessageIds.length ? ' has-new' : ''}`} aria-label={`Open messages${unreadMessageCount ? `, ${unreadMessageCount} unread` : ''}`} title="Messages" onClick={() => openMessages()}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" /></svg>{unreadMessageCount > 0 && <span className="message-notification-badge">{unreadMessageCount}</span>}</button><button onClick={logOut}>Log out</button></header>
       <main className="page-content"><Suspense fallback={<p role="status">Loading page…</p>}>
         {route === 'dashboard' ? <DashboardPage data={dashboard} onOpenMessage={openMessages} /> :
           route === 'demo' ? <DemoPage /> :
