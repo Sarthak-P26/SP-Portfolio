@@ -5,6 +5,7 @@ import { readPath, readPublishedPath } from './shared/db.js';
 import LinkIcon from './admin/components/LinkIcon.jsx';
 import { resumeDestination } from './shared/publicResume.js';
 import ContactForm from './shared/ContactForm.jsx';
+import { trackVisitor } from './shared/trackVisitor.js';
 import './shared/styles.css';
 const PortfolioProjects = lazy(() => import('./shared/PortfolioProjects.jsx'));
 const PortfolioEducation = lazy(() => import('./shared/PortfolioEducation.jsx'));
@@ -19,6 +20,7 @@ function PublicPage() {
   const [resumeFallback, setResumeFallback] = useState('');
   const [projects, setProjects] = useState([]);
   useEffect(() => {
+    void trackVisitor();
     readPath('profile/name').then(result => {
       if (typeof result.data === 'string' && result.data.trim()) {
         document.title = `${result.data.trim()} | Portfolio`;

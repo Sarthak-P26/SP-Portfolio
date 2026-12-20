@@ -2,6 +2,20 @@
 
 ## Current state
 
+- Desktop Projects card footers now keep View details and the compact GitHub button on one row, with GitHub aligned right. Phone styles are unchanged.
+
+- Health check found and fixed an unhandled sign-out rejection during auth checks and guarded storage cleanup and activity writes when browser storage is blocked. No UI changes. Sidebar counts currently read full project and certificate records and subscribe to full messages.
+
+- Visitor counting is implemented without UI changes. Public loads use a sessionStorage flag and an atomic increment of `/visitors/total` and the Asia/Kolkata daily key. Admin and localhost visits are excluded. Failures are silent. The local rules add increment-only visitor writes and the requested message email validation. Rules have not been published.
+- Visitor date and hostname tests pass alongside the full suite (51 tests). The build succeeds with the existing chunk warning. Live permissions and counting need verification after publishing the rules.
+
+- Follow-up: the inactivity limit is now two hours. Admin interaction refreshes the last-active timestamp. The 12-hour maximum from login remains in place.
+
+- Auth hardening implemented locally. The admin UID matches the local rules, and repository search found no account creation calls. Firebase sign-in is restricted in the UI to that UID. Shared localStorage timestamps enforce 30-minute idle and 12-hour absolute limits, with checks on load and every minute. Activity is shared across tabs. A session cookie normally ends the browser session on shutdown, though browser session restoration may retain it. Logout and password reset remain available.
+- Auth verification passed 49 tests and the production build. Live sign-in, cross-tab behavior, shutdown and password reset still need manual verification. No deployment or rules publication was performed.
+
+- New work sequence agreed: auth hardening, visitor counter and local rules, admin Dashboard, then image storage. Await the individual stage prompts. The admin Dashboard currently shows a heading only. No implementation or deployment has started for these stages.
+
 - Stage 12 includes Certificates management and a shared Technology library for Projects, Certificates and Skills. Custom technology entries remain private unless added to public Skills.
 - Certificate details follow Education’s information-first layout. On phones the dialog is a scrolling bottom sheet with Verify near the top, a certificate preview and icon-only credential ID copy. Sarthak confirmed the phone layout is good.
 - Unsaved certificate edits warn before switching sections or logging out. Education uses “Unpublished” for hidden entries and “Hidden from portfolio” when its degree image is not shown.

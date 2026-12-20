@@ -3,6 +3,7 @@ import React, { Component, lazy, Suspense, useCallback, useEffect, useRef, useSt
 import { createRoot } from 'react-dom/client';
 import { onAuthStateChanged, sendPasswordResetEmail, signInWithEmailAndPassword, signOut } from 'firebase/auth';
 import { auth } from './shared/firebase.js';
+import { ADMIN_UID, SESSION_KEY, clearAdminSession, readAdminSession, recordAdminActivity, sessionIsValid, startAdminSession } from './shared/adminSession.js';
 import { clearReadCache, readPath, subscribePath } from './shared/db.js';
 import { newestMessageId } from './shared/messages.js';
 import useOverlayHistory from './shared/useOverlayHistory.js';
@@ -207,16 +208,66 @@ function AdminPage() {
 
   useEffect(() => onAuthStateChanged(auth, signedInUser => {
     clearReadCache();
+    if (signedInUser && signedInUser.uid !== ADMIN_UID) {
+      setUser(null);
+      setMessage('Not authorized');
+      clearAdminSession();
+      setCheckingSession(false);
+      signOut(auth).catch(() => {});
+      return;
+    }
+    if (signedInUser && !sessionIsValid(readAdminSession())) {
+      setUser(null);
+      setMessage('Your session has ended. Please sign in again.');
+      clearAdminSession();
+      setCheckingSession(false);
+      signOut(auth).catch(() => {});
+      return;
+    }
     setUser(signedInUser);
     setCheckingSession(false);
   }), []);
+
+  useEffect(() => {
+    if (!user) return;
+    let ending = false;
+    function checkSession() {
+      if (ending || sessionIsValid(readAdminSession())) return !ending;
+      ending = true;
+      setUser(null);
+      setMessage('Your session has ended. Please sign in again.');
+      clearAdminSession();
+      signOut(auth).catch(() => {});
+      return false;
+    }
+    function activity() {
+      if (checkSession()) recordAdminActivity();
+    }
+    function storageChanged(event) {
+      if (event.key === SESSION_KEY || event.key === null) checkSession();
+    }
+    const events = ['pointerdown', 'keydown', 'scroll', 'touchstart'];
+    events.forEach(name => window.addEventListener(name, activity, { passive: true, capture: true }));
+    window.addEventListener('storage', storageChanged);
+    const timer = window.setInterval(checkSession, 60 * 1000);
+    checkSession();
+    return () => {
+      events.forEach(name => window.removeEventListener(name, activity, true));
+      window.removeEventListener('storage', storageChanged);
+      window.clearInterval(timer);
+    };
+  }, [user]);
 
   async function handleSignIn(event) {
     event.preventDefault();
     setMessage('');
     setLoading(true);
-    try { await signInWithEmailAndPassword(auth, email.trim(), password); }
-    catch (error) { setMessage(friendlyError(error)); }
+    try {
+      // Prepare shared timestamps before Firebase broadcasts the signed-in state.
+      startAdminSession();
+      await signInWithEmailAndPassword(auth, email.trim(), password);
+    }
+    catch (error) { clearAdminSession(); setMessage(friendlyError(error)); }
     finally { setLoading(false); }
   }
 
@@ -230,7 +281,7 @@ function AdminPage() {
   }
 
   async function handleLogOut() {
-    try { await signOut(auth); setMessage(''); }
+    try { await signOut(auth); clearAdminSession(); setMessage(''); }
     catch { setMessage('Could not log out. Please try again.'); }
   }
 
