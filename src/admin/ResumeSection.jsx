@@ -1,5 +1,6 @@
 // Manages separate PDF and link resume sources and their active public selection.
 import { useEffect, useState } from 'react';
+import { useUnsavedWork } from '../shared/useUnsavedWork.js';
 import { readPath, removePath, writePath } from '../shared/db.js';
 import TextField from './components/TextField.jsx';
 import ConfirmDialog from './components/ConfirmDialog.jsx';
@@ -25,6 +26,8 @@ export default function ResumeSection({ profileName, onToast, onResumeChange }) 
   const [busy, setBusy] = useState(false);
   const [pendingPdf, setPendingPdf] = useState(null);
   const [removeSource, setRemoveSource] = useState(null);
+  useUnsavedWork(Boolean(pendingPdf) || mode !== (resume?.mode || 'upload') || link !== (resume?.link || '') ||
+    downloadName !== cleanDownloadName(resume?.downloadName || defaultDownloadName(profileName)));
   useEffect(() => {
     Promise.all([readPath('profile/resume'), readPath('media/resume')]).then(([meta, data]) => {
       if (meta.error) onToast('error', meta.error);

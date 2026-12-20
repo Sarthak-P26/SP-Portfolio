@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { readPath, writePaths } from '../shared/db.js';
 import { createId } from '../shared/createId.js';
+import { useUnsavedWork } from '../shared/useUnsavedWork.js';
 import { educationDateRange, educationLabel, educationRecord, emptyEducation, validateEducation } from '../shared/education.js';
 import EducationCard from '../shared/EducationCard.jsx';
 import Modal from './components/Modal.jsx';
@@ -54,6 +55,7 @@ function EducationEditor({ entry, onClose, onSave, busy, saveError }) {
     return () => { active = false; };
   }, [entry?.id, entry?.hasCertificate]);
   const [initial] = useState(() => JSON.stringify({ ...emptyEducation, ...entry }));
+  useUnsavedWork(JSON.stringify(draft) !== initial || Object.keys(media).length > 0);
   function requestClose() {
     if (busy) return;
     if (JSON.stringify(draft) !== initial || Object.keys(media).length) setDiscarding(true);

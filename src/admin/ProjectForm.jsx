@@ -11,6 +11,7 @@ import { projectVisibility, visibilityFlags } from '../shared/projectVisibility.
 import { readProjectDraft, removeProjectDraft, saveDraftMedia, saveDraftText } from './projectDraftStore.js';
 import { changedProjectFields } from './projectChanges.js';
 import { createId } from '../shared/createId.js';
+import { useUnsavedWork } from '../shared/useUnsavedWork.js';
 
 function diagramList(images, oldImage, prefix) {
   return images || (oldImage ? [{ id: prefix, image: oldImage, caption: '' }] : []);
@@ -168,6 +169,7 @@ function ProjectEditor({ project, onSave, onCancel, busy, draftKey, recovery }) 
   const initialDraft = useRef(base);
   // Media is immutable in the form, so comparing references avoids serializing large uploads on every keystroke.
   const dirty = Object.keys(draft).some(key => draft[key] !== initialDraft.current[key]) || Boolean(technologyQuery.trim()) || removeLegacyVideo;
+  useUnsavedWork(dirty && Boolean(storageWarning));
 
   useEffect(() => {
     if (!dirty) {

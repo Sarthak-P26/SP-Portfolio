@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { FaCertificate, FaCheck, FaCopy, FaExternalLinkAlt, FaListOl, FaPlus } from 'react-icons/fa';
 import { readPath, writePaths } from '../shared/db.js';
 import { createId } from '../shared/createId.js';
+import { useUnsavedWork } from '../shared/useUnsavedWork.js';
 import { certificateRecord, certificateSkills, emptyCertificate, validateCertificate } from '../shared/certificates.js';
 import { TechnologyIcon } from '../shared/technologies.jsx';
 import { formatEducationDate } from '../shared/education.js';
@@ -67,6 +68,7 @@ function CertificateEditor({ entry, skills, onClose, onSave, busy, saveError, on
   const [dialog, setDialog] = useState('');
   const form = useRef(null);
   const dirty = JSON.stringify(draft) !== initial || Object.keys(media).length > 0;
+  useUnsavedWork(dirty);
   useEffect(() => {
     onDirtyChange?.(dirty || busy);
     return () => onDirtyChange?.(false);
@@ -249,7 +251,7 @@ function CertificateDetails({ entry, skills, onClose }) {
   </>;
 }
 
-export default function CertificatesPage({ onCountChange, onDirtyChange }) {
+export default function CertificatesPage({ startAdding, onCountChange, onDirtyChange, onRecordsChange }) {
   const [entries, setEntries] = useState([]);
   const [skills, setSkills] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -290,7 +292,9 @@ export default function CertificatesPage({ onCountChange, onDirtyChange }) {
     setLoading(false);
   }
   useEffect(() => { load(); }, []);
+  useEffect(() => { if (startAdding && !loading && !error) setEditor({}); }, [startAdding, loading, error]);
   useEffect(() => { if (!loading && !error) onCountChange?.(entries.length); }, [entries.length, loading, error, onCountChange]);
+  useEffect(() => { if (!loading && !error) onRecordsChange?.(entries); }, [entries, loading, error, onRecordsChange]);
   async function savePaths(paths, message, done) {
     if (busy) return;
     setBusy(true); setSaveError('');
@@ -308,6 +312,7 @@ export default function CertificatesPage({ onCountChange, onDirtyChange }) {
     savePaths(paths, 'Certificate saved.', () => {
       setEntries(current => [...current.filter(item => item.id !== id), { ...value, id }].sort((a, b) => a.order - b.order));
       setEditor(null);
+      if (startAdding) window.location.hash = '/certificates';
     });
   }
   function publish(entry) {
@@ -339,7 +344,7 @@ export default function CertificatesPage({ onCountChange, onDirtyChange }) {
       .join(' ').toLowerCase().includes(query));
   return <section className="certificates-page">
     {editor ? <CertificateEditor entry={editor.id ? editor : null} skills={skills} busy={busy} saveError={saveError} onDirtyChange={onDirtyChange}
-      onClose={() => { setEditor(null); setSaveError(''); }} onSave={save} /> : <>
+      onClose={() => { setEditor(null); setSaveError(''); if (startAdding) window.location.hash = '/certificates'; }} onSave={save} /> : <>
       <div className="workspace-heading"><div><h1>Certificates</h1><p>Manage credentials and the skills they demonstrate.</p></div>
         <div className="button-row">
           {!!entries.length && !arrangement && <button type="button" className="workspace-arrange-button" onClick={() => setArrangement([...entries])}><FaListOl aria-hidden="true" /> Arrange certificates</button>}

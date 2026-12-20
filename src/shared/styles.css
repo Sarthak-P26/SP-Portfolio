@@ -15,6 +15,14 @@
 }
 
 * { box-sizing: border-box; }
+.session-reminder {
+  position: fixed; z-index: 9; right: var(--space); bottom: calc(var(--space) + env(safe-area-inset-bottom));
+  width: min(22rem, calc(100vw - 2 * var(--space))); padding: var(--space);
+  border: 1px solid var(--color-border); border-radius: var(--radius);
+  background: var(--color-surface); color: var(--color-text); box-shadow: 0 0.25rem 1rem rgb(0 0 0 / 0.1);
+}
+.session-reminder p { margin: var(--space-small) 0; color: var(--color-muted); }
+.session-reminder .button-row button { margin: 0; }
 body { margin: 0; padding: var(--space); color: var(--color-text); background: var(--color-background); font-family: var(--font-body); }
 main.auth-card { width: min(100%, 25rem); margin: 8vh auto; padding: var(--space-large); background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius); }
 h1 { margin: 0 0 var(--space-large); font-size: 1.6rem; }
@@ -669,6 +677,7 @@ body:has(.admin-layout) { padding: 0; }
   font-size: 0.9rem;
 }
 .workspace-github-link svg, .workspace-github-link span { margin: 0; }
+
 @media (min-width: 701px) {
   .workspace-project-card .workspace-card-footer { flex-wrap: nowrap; }
   .workspace-project-card .workspace-card-footer > .secondary-action {

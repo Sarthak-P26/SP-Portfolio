@@ -1,5 +1,6 @@
 // Manages skills in optional admin groups and maintains their public index.
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useUnsavedWork } from '../shared/useUnsavedWork.js';
 import { readPath, writePaths } from '../shared/db.js';
 import { createId } from '../shared/createId.js';
 import TextField from './components/TextField.jsx';
@@ -18,12 +19,19 @@ import { publishedSkillUpdates, sortSkillGroups } from '../shared/skills.js';
 function isIndividualGroup(group) {
   return ['skills', 'individual skills'].includes(String(group?.name || '').trim().toLowerCase());
 }
-export default function SkillsPage() {
+export default function SkillsPage({ startAdding }) {
   const [groups, setGroups] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [modal, setModal] = useState(null);
+  const [modal, setModalState] = useState(null);
+  const setModal = useCallback(value => {
+    setModalState(value);
+    if (value === null && startAdding) window.location.hash = '/skills';
+  }, [startAdding]);
   const [groupName, setGroupName] = useState('');
   const [skillDraft, setSkillDraft] = useState({ name: '', note: '', iconData: '', order: 0, published: true, groupId: '' });
+  const initialSkill = useRef('');
+  useUnsavedWork(modal?.type === 'group' ? groupName !== (modal.group?.name || '') :
+    modal?.type === 'skill' && JSON.stringify(skillDraft) !== initialSkill.current);
   const [confirm, setConfirm] = useState(null);
   const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState(null);
@@ -54,9 +62,14 @@ export default function SkillsPage() {
   function notify(type, message) { setToast({ type, message }); }
   function openGroup(group = null) { setGroupName(group?.name || ''); setModal({ type: 'group', group }); }
   function openSkill(group = null, skill = null) {
-    setSkillDraft(skill ? { ...skill, groupId: isIndividualGroup(group) ? '' : group.id } : { name: '', note: '', iconData: '', order: nextOrder(group?.items || []), published: true, groupId: isIndividualGroup(group) ? '' : group?.id || '' });
+    const draft = skill ? { ...skill, groupId: isIndividualGroup(group) ? '' : group.id } : { name: '', note: '', iconData: '', order: nextOrder(group?.items || []), published: true, groupId: isIndividualGroup(group) ? '' : group?.id || '' };
+    initialSkill.current = JSON.stringify(draft);
+    setSkillDraft(draft);
     setModal({ type: 'skill', group, skill });
   }
+  useEffect(() => {
+    if (startAdding && !loading) openSkill();
+  }, [startAdding, loading]);
   async function saveGroup(event) {
     event.preventDefault();
     if (!groupName.trim()) { notify('error', 'Group name is required.'); return; }

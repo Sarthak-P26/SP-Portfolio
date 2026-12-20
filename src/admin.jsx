@@ -3,8 +3,11 @@ import React, { Component, lazy, Suspense, useCallback, useEffect, useRef, useSt
 import { createRoot } from 'react-dom/client';
 import { onAuthStateChanged, sendPasswordResetEmail, signInWithEmailAndPassword, signOut } from 'firebase/auth';
 import { auth } from './shared/firebase.js';
-import { ADMIN_UID, SESSION_KEY, clearAdminSession, readAdminSession, recordAdminActivity, sessionIsValid, startAdminSession } from './shared/adminSession.js';
-import { clearReadCache, readPath, subscribePath } from './shared/db.js';
+import { ADMIN_UID, SESSION_KEY, clearAdminSession, readAdminSession, recordAdminActivity, sessionDecision, startAdminSession } from './shared/adminSession.js';
+import { closeAdminTab, openAdminTab } from './shared/adminPresence.js';
+import { hasUnsavedWork, warnBeforeForcedLogout } from './shared/useUnsavedWork.js';
+import { clearReadCache, subscribePath } from './shared/db.js';
+import useDashboardData, { certificatePublishedCount, failed, projectSummary, ready } from './admin/dashboard/useDashboardData.js';
 import { newestMessageId } from './shared/messages.js';
 import useOverlayHistory from './shared/useOverlayHistory.js';
 import Modal from './admin/components/Modal.jsx';
@@ -17,6 +20,7 @@ const ProjectsPage = lazy(() => import('./admin/ProjectsPage.jsx'));
 const EducationPage = lazy(() => import('./admin/EducationPage.jsx'));
 const CertificatesPage = lazy(() => import('./admin/CertificatesPage.jsx'));
 const MessagesPage = lazy(() => import('./admin/MessagesPage.jsx'));
+const DashboardPage = lazy(() => import('./admin/dashboard/DashboardPage.jsx'));
 function friendlyError(error) {
   if (error.code === 'auth/too-many-requests') return 'Too many attempts. Please wait a while and try again.';
   if (error.code === 'auth/network-request-failed') return 'Network problem. Check your internet connection and try again.';
@@ -44,7 +48,21 @@ const adminPages = [
 
 function getCurrentRoute() {
   const route = window.location.hash.replace(/^#\/?/, '').toLowerCase();
-  return route === 'demo' || adminPages.some(page => page.route === route) ? route : 'dashboard';
+  return ['demo', 'add-certificate', 'add-skill'].includes(route) || adminPages.some(page => page.route === route) ? route : 'dashboard';
+}
+
+function replaceAdminRoute(route = '') {
+  const url = `${window.location.pathname}${window.location.search}${route ? `#/${route}` : ''}`;
+  window.history.replaceState(window.history.state, '', url);
+}
+
+function SessionReminder({ onStay, onLogout }) {
+  return <aside className="session-reminder" aria-label="Session reminder">
+    <strong>Your admin session is still open</strong>
+    <p>Continue working whenever you’re ready.</p>
+    <div className="button-row"><button type="button" onClick={onStay}>Stay signed in</button>
+      <button type="button" className="secondary-action" onClick={onLogout}>Log out now</button></div>
+  </aside>;
 }
 
 function DashboardShell({ user, onLogOut }) {
@@ -63,6 +81,15 @@ function DashboardShell({ user, onLogOut }) {
   }, [menuOpen]);
   const [projectCount, setProjectCount] = useState(0);
   const [certificateCount, setCertificateCount] = useState(0);
+  const [inboxAttempt, setInboxAttempt] = useState(0);
+  const retrySharedInbox = useCallback(() => setInboxAttempt(value => value + 1), []);
+  const dashboard = useDashboardData(route === 'dashboard', setProjectCount, setCertificateCount, retrySharedInbox);
+  const { setProjects, setCertificates, setInbox, setPublishedCertificates } = dashboard;
+  const updateProjectSummary = useCallback(records => setProjects(ready(projectSummary(records))), [setProjects]);
+  const updateCertificateSummary = useCallback(records => {
+    setCertificates(ready(records.length));
+    setPublishedCertificates(ready(certificatePublishedCount(records)));
+  }, [setCertificates, setPublishedCertificates]);
   const [unreadMessageCount, setUnreadMessageCount] = useState(0);
   const [newMessageIds, setNewMessageIds] = useState([]);
   const [messageNotification, setMessageNotification] = useState('');
@@ -86,11 +113,14 @@ function DashboardShell({ user, onLogOut }) {
       setRoute(next); setMenuOpen(false);
     }
     window.addEventListener('hashchange', updateRoute);
-    if (!window.location.hash) window.location.hash = '/dashboard';
+    if (!window.location.hash) replaceAdminRoute('dashboard');
     return () => window.removeEventListener('hashchange', updateRoute);
   }, []);
-  useEffect(() => subscribePath('messages', value => {
+  useEffect(() => {
+    setInbox({ status: 'loading' });
+    return subscribePath('messages', value => {
     const entries = Object.entries(value || {}).map(([id, message]) => ({ ...message, id }));
+    setInbox(ready(entries));
     messagesById.current = new Map(entries.map(message => [message.id, message]));
     const currentIds = new Set(entries.map(message => message.id));
     let arrivals = [];
@@ -112,7 +142,8 @@ function DashboardShell({ user, onLogOut }) {
       const newest = [...arrivals].sort((a, b) => Number(b.createdAt || 0) - Number(a.createdAt || 0))[0];
       setMessageNotification({ id: newest.id, name: newest.name || 'Visitor', subject: newest.subject || '', preview: String(newest.message || '').replace(/\s+/g, ' ').trim().slice(0, 90) });
     }
-  }), []);
+    }, () => setInbox(failed));
+  }, [setInbox, inboxAttempt]);
   useEffect(() => {
     function warnBeforeUnload(event) {
       if (!certificateDirty.current) return;
@@ -121,15 +152,8 @@ function DashboardShell({ user, onLogOut }) {
     window.addEventListener('beforeunload', warnBeforeUnload);
     return () => window.removeEventListener('beforeunload', warnBeforeUnload);
   }, []);
-  useEffect(() => {
-    readPath('projects').then(result => {
-      if (!result.error) setProjectCount(Object.keys(result.data || {}).length);
-    });
-    readPath('certificates').then(result => {
-      if (!result.error) setCertificateCount(Object.keys(result.data || {}).length);
-    });
-  }, []);
   const activePage = adminPages.find(page => page.route === route) || { name: 'Component demo' };
+  const sectionRoute = route === 'add-certificate' ? 'certificates' : route === 'add-skill' ? 'skills' : route;
   function logOut() {
     if (certificateDirty.current) setPendingNavigation('logout');
     else onLogOut();
@@ -164,7 +188,7 @@ function DashboardShell({ user, onLogOut }) {
             if (certificateDirty.current && page.route !== route) {
               event.preventDefault(); setMenuOpen(false); setPendingNavigation(page.route);
             }
-          }} className={route === page.route ? 'nav-link active' : 'nav-link'} aria-current={route === page.route ? 'page' : undefined}>
+          }} className={sectionRoute === page.route ? 'nav-link active' : 'nav-link'} aria-current={sectionRoute === page.route ? 'page' : undefined}>
           <span>{page.name}</span>{page.count !== undefined && <span className="count-badge">{page.route === 'projects' ? projectCount : page.route === 'certificates' ? certificateCount : page.route === 'messages' ? unreadMessageCount : page.count}</span>}
         </a>)}
       </nav>
@@ -172,7 +196,16 @@ function DashboardShell({ user, onLogOut }) {
     </aside>
     <section className="admin-main">
       <header className="top-bar">{!menuOpen && <button className="menu-button menu-toggle" aria-label="Open navigation" aria-expanded="false" onClick={() => setMenuOpen(true)}>☰</button>}<span>{user.email}</span><button type="button" className={`message-notification-button${newMessageIds.length ? ' has-new' : ''}`} aria-label={`Open messages${unreadMessageCount ? `, ${unreadMessageCount} unread` : ''}`} title="Messages" onClick={() => openMessages()}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" /></svg>{unreadMessageCount > 0 && <span className="message-notification-badge">{unreadMessageCount}</span>}</button><button onClick={logOut}>Log out</button></header>
-      <main className="page-content"><Suspense fallback={<p role="status">Loading page…</p>}>{route === 'demo' ? <DemoPage /> : route === 'about-links' ? <AboutPage /> : route === 'skills' ? <SkillsPage /> : route === 'education' ? <EducationPage /> : route === 'certificates' ? <CertificatesPage onCountChange={setCertificateCount} onDirtyChange={setCertificateDirty} /> : route === 'messages' ? <MessagesPage onUnreadCountChange={setUnreadMessageCount} newMessageIds={newMessageIds} onMessageRead={clearNewMessage} onMessageUnread={highlightUnreadMessage} focusMessageId={focusMessageId} onMessageFocused={clearFocusMessage} /> : ['projects', 'add-project'].includes(route) ? <ProjectsPage key={route} startAdding={route === 'add-project'} onCountChange={setProjectCount} /> : <h1>{activePage.name}</h1>}</Suspense></main>
+      <main className="page-content"><Suspense fallback={<p role="status">Loading page…</p>}>
+        {route === 'dashboard' ? <DashboardPage data={dashboard} onOpenMessage={openMessages} /> :
+          route === 'demo' ? <DemoPage /> :
+          route === 'about-links' ? <AboutPage /> :
+          ['skills', 'add-skill'].includes(route) ? <SkillsPage key={route} startAdding={route === 'add-skill'} /> :
+          route === 'education' ? <EducationPage /> :
+          ['certificates', 'add-certificate'].includes(route) ? <CertificatesPage key={route} startAdding={route === 'add-certificate'} onCountChange={setCertificateCount} onDirtyChange={setCertificateDirty} onRecordsChange={updateCertificateSummary} /> :
+          route === 'messages' ? <MessagesPage onUnreadCountChange={setUnreadMessageCount} newMessageIds={newMessageIds} onMessageRead={clearNewMessage} onMessageUnread={highlightUnreadMessage} focusMessageId={focusMessageId} onMessageFocused={clearFocusMessage} /> :
+          ['projects', 'add-project'].includes(route) ? <ProjectsPage key={route} startAdding={route === 'add-project'} onCountChange={setProjectCount} onRecordsChange={updateProjectSummary} /> : <h1>{activePage.name}</h1>}
+      </Suspense></main>
     </section>
     {messageNotification && <NewMessageNotice notice={messageNotification} onOpen={openMessages} onDismiss={dismissMessageNotification} />}
     {pendingNavigation && <Modal title="Leave certificate editor?" historyEntry={false} onClose={() => setPendingNavigation(null)}>
@@ -205,10 +238,30 @@ function AdminPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState('');
+  const [idleWarning, setIdleWarning] = useState(false);
+  const freshSignIn = useRef(false);
+  const wasSignedIn = useRef(false);
+  const endingSession = useRef(false);
+  const manualLogout = useRef(false);
 
-  useEffect(() => onAuthStateChanged(auth, signedInUser => {
+  const endSession = useCallback(() => {
+    if (endingSession.current) return;
+    endingSession.current = true;
+    warnBeforeForcedLogout();
+    closeAdminTab();
+    clearAdminSession();
+    replaceAdminRoute();
+    setIdleWarning(false);
+    setUser(null);
+    setMessage('Your session has ended. Please sign in again.');
+    signOut(auth).catch(() => {});
+  }, []);
+
+  useEffect(() => onAuthStateChanged(auth, async signedInUser => {
     clearReadCache();
     if (signedInUser && signedInUser.uid !== ADMIN_UID) {
+      freshSignIn.current = false;
+      closeAdminTab();
       setUser(null);
       setMessage('Not authorized');
       clearAdminSession();
@@ -216,58 +269,74 @@ function AdminPage() {
       signOut(auth).catch(() => {});
       return;
     }
-    if (signedInUser && !sessionIsValid(readAdminSession())) {
-      setUser(null);
-      setMessage('Your session has ended. Please sign in again.');
-      clearAdminSession();
-      setCheckingSession(false);
-      signOut(auth).catch(() => {});
-      return;
+    if (signedInUser) {
+      const session = readAdminSession();
+      const valid = sessionDecision(session) !== 'expired' &&
+        await openAdminTab(session, { fresh: freshSignIn.current, onRestore: endSession });
+      if (auth.currentUser?.uid !== signedInUser.uid) return;
+      if (!valid) { endSession(); setCheckingSession(false); return; }
+      if (freshSignIn.current) replaceAdminRoute('dashboard');
+      freshSignIn.current = false;
+      wasSignedIn.current = true;
+    } else if (wasSignedIn.current) {
+      if (!manualLogout.current && !endingSession.current) warnBeforeForcedLogout();
+      closeAdminTab();
+      wasSignedIn.current = false;
+      endingSession.current = false;
+      manualLogout.current = false;
+      replaceAdminRoute();
+      setIdleWarning(false);
     }
     setUser(signedInUser);
     setCheckingSession(false);
-  }), []);
+  }), [endSession]);
 
   useEffect(() => {
     if (!user) return;
-    let ending = false;
     function checkSession() {
-      if (ending || sessionIsValid(readAdminSession())) return !ending;
-      ending = true;
-      setUser(null);
-      setMessage('Your session has ended. Please sign in again.');
-      clearAdminSession();
-      signOut(auth).catch(() => {});
-      return false;
+      const decision = sessionDecision(readAdminSession());
+      if (decision === 'expired') { endSession(); return false; }
+      setIdleWarning(decision === 'warning');
+      return true;
     }
-    function activity() {
-      if (checkSession()) recordAdminActivity();
+    function activity(event) {      if (event.target?.closest?.('.session-reminder')) return;
+      if (event.type === 'focusin' && !event.target?.matches?.('input, textarea, select, [contenteditable="true"]')) return;
+      if (checkSession() && recordAdminActivity()) setIdleWarning(false);
     }
     function storageChanged(event) {
       if (event.key === SESSION_KEY || event.key === null) checkSession();
     }
-    const events = ['pointerdown', 'keydown', 'scroll', 'touchstart'];
+    function visibilityChanged() {
+      if (document.visibilityState === 'visible' && checkSession()) {
+        recordAdminActivity(); setIdleWarning(false);
+      }
+    }
+    const events = ['pointerdown', 'keydown', 'input', 'scroll', 'touchstart', 'focusin'];
     events.forEach(name => window.addEventListener(name, activity, { passive: true, capture: true }));
     window.addEventListener('storage', storageChanged);
-    const timer = window.setInterval(checkSession, 60 * 1000);
+    document.addEventListener('visibilitychange', visibilityChanged);
+    const timer = window.setInterval(checkSession, 60000);
     checkSession();
     return () => {
       events.forEach(name => window.removeEventListener(name, activity, true));
       window.removeEventListener('storage', storageChanged);
+      document.removeEventListener('visibilitychange', visibilityChanged);
       window.clearInterval(timer);
     };
-  }, [user]);
+  }, [user, endSession]);
 
   async function handleSignIn(event) {
     event.preventDefault();
     setMessage('');
     setLoading(true);
     try {
+      endingSession.current = false;
+      freshSignIn.current = true;
       // Prepare shared timestamps before Firebase broadcasts the signed-in state.
       startAdminSession();
       await signInWithEmailAndPassword(auth, email.trim(), password);
     }
-    catch (error) { clearAdminSession(); setMessage(friendlyError(error)); }
+    catch (error) { freshSignIn.current = false; clearAdminSession(); setMessage(friendlyError(error)); }
     finally { setLoading(false); }
   }
 
@@ -281,12 +350,17 @@ function AdminPage() {
   }
 
   async function handleLogOut() {
-    try { await signOut(auth); clearAdminSession(); setMessage(''); }
-    catch { setMessage('Could not log out. Please try again.'); }
+    manualLogout.current = true;
+    try { await signOut(auth); clearAdminSession(); replaceAdminRoute(); setMessage(''); }
+    catch { manualLogout.current = false; setMessage('Could not log out. Please try again.'); }
   }
 
   if (checkingSession) return <main className="auth-card"><p role="status">Checking sign-in…</p></main>;
-  if (user) return <DashboardShell user={user} onLogOut={handleLogOut} />;
+  if (user) return <><DashboardShell user={user} onLogOut={handleLogOut} />
+    {idleWarning && <SessionReminder onStay={() => {
+      if (recordAdminActivity({ force: true })) setIdleWarning(false);
+      else endSession();
+    }} onLogout={endSession} />}</>;
 
   return <main className="auth-card">
     <h1>Admin sign in</h1>

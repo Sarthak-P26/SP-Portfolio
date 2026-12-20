@@ -63,7 +63,7 @@ function ProjectMenu({ project, busy, onEdit, onPublish, onFeature, onDelete }) 
   </div>;
 }
 
-export default function ProjectsPage({ startAdding, onCountChange }) {
+export default function ProjectsPage({ startAdding, onCountChange, onRecordsChange }) {
   const [initialCache] = useState(() => cachedPath('projects'));
   const [projects, setProjects] = useState(() => initialCache ? projectList(initialCache.data) : []);
   const [view, setView] = useState(startAdding ? 'add' : 'list');
@@ -113,6 +113,7 @@ export default function ProjectsPage({ startAdding, onCountChange }) {
   }
 
   useEffect(() => { loadProjects(); }, []);
+  useEffect(() => { if (!loading && !loadError) onRecordsChange?.(projects); }, [projects, loading, loadError, onRecordsChange]);
 
   function updateList(list) {
     setProjects(list);

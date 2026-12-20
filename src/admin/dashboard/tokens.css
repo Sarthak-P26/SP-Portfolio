@@ -1,0 +1,101 @@
+/* Dashboard tokens. Components consume these values through dashboard.css. */
+:root {
+  --dashboard-bg: #F5F6F8;
+  --dashboard-surface: #FFFFFF;
+  --dashboard-surface-2: #F0F2F5;
+  --dashboard-border-color: #E4E7EC;
+  --dashboard-text: #101828;
+  --dashboard-text-muted: #5E687C;
+  --dashboard-accent: #3157c8;
+  --dashboard-accent-hover: #2446aa;
+  --dashboard-accent-soft: #e9eefc;
+  --dashboard-success: #12B76A;
+  --dashboard-success-soft: #ECFDF3;
+  --dashboard-success-text: #067647;
+  --dashboard-warning: #F79009;
+  --dashboard-warning-soft: #FFFAEB;
+  --dashboard-warning-text: #854A0E;
+  --dashboard-danger: #F04438;
+  --dashboard-danger-soft: #FEF3F2;
+  --dashboard-danger-text: #B42318;
+  --dashboard-card-radius: 0.75rem;
+  --dashboard-chip-radius: 999px;
+  --dashboard-space-1: 0.25rem;
+  --dashboard-space-2: 0.5rem;
+  --dashboard-space-3: 0.75rem;
+  --dashboard-space-4: 1rem;
+  --dashboard-space-5: 1.5rem;
+  --dashboard-type-12: 0.75rem;
+  --dashboard-type-14: 0.875rem;
+  --dashboard-type-16: 1rem;
+  --dashboard-type-20: 1.25rem;
+  --dashboard-type-28: 1.75rem;
+  --dashboard-weight-medium: 500;
+  --dashboard-weight-semibold: 600;
+  --dashboard-weight-bold: 700;
+  --dashboard-font: var(--font-body);
+  --dashboard-card-shadow: 0 0.125rem 0.5rem rgb(16 24 40 / 0.04);
+  --dashboard-focus-ring: 0 0 0 0.2rem var(--dashboard-accent-soft);
+  --dashboard-focus-outline: 2px solid var(--dashboard-accent);
+  --dashboard-target: 2.75rem;
+  --dashboard-skeleton-block: 4rem;
+  --dashboard-placeholder-height: 8rem;
+  --dashboard-progress-height: 0.5rem;
+  --dashboard-motion-duration: 150ms;
+  --dashboard-disabled-opacity: 0.55;
+  --dashboard-avatar-size: 2.5rem;
+  --dashboard-header-avatar-size: 4rem;
+  --dashboard-header-avatar-phone: 3.5rem;
+  --dashboard-avatar-ring: 2px solid var(--dashboard-accent);
+  --dashboard-menu-width: 16rem;
+  --dashboard-overlay: rgb(16 24 40 / 0.4);
+  --dashboard-overlay-layer: 20;
+  --dashboard-menu-layer: 21;
+  --dashboard-content-min: 12rem;
+  --dashboard-gap: var(--dashboard-space-4);
+  --dashboard-gap-small: var(--dashboard-space-2);
+  --dashboard-gap-large: var(--dashboard-space-5);
+  --dashboard-border: 1px;
+  --dashboard-value-size: var(--dashboard-type-28);
+  --dashboard-compact-value-size: clamp(var(--dashboard-type-16), 5vw, var(--dashboard-value-size));
+  --dashboard-chart-label-size: var(--dashboard-type-12);
+  --dashboard-dot-size: 0.55rem;
+  --dashboard-icon-size: var(--dashboard-type-20);
+  --dashboard-icon-stroke: 2;
+  --dashboard-chart-height: 240px;
+  --dashboard-chart-height-phone: 180px;
+  --dashboard-chart-min-bar: 3;
+  --dashboard-chart-left: 34;
+  --dashboard-chart-label-char-width: 8;
+  --dashboard-chart-right: 12;
+  --dashboard-chart-top: 40;
+  --dashboard-chart-bottom-space: 30;
+  --dashboard-chart-label-bottom: 10;
+  --dashboard-chart-text-offset: 4;
+  --dashboard-chart-bar-radius: 4;
+  --dashboard-chart-stub: 3;
+  --dashboard-chart-max-bar: 48;
+  --dashboard-chart-bar-fill: 0.6;
+  --dashboard-tooltip-width: 12rem;
+  --dashboard-tooltip-offset: 2rem;
+  --dashboard-chart-sample-opacity: 0.3;
+}
+
+.dashboard-page, .dashboard-ui {
+  --color-background: var(--dashboard-bg);
+  --color-surface: var(--dashboard-surface);
+  --color-border: var(--dashboard-border-color);
+  --color-text: var(--dashboard-text);
+  --color-muted: var(--dashboard-text-muted);
+  --color-primary: var(--dashboard-accent);
+  font-family: var(--dashboard-font);
+  font-size: var(--dashboard-type-16);
+  color: var(--dashboard-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.dashboard-page :focus-visible, .dashboard-ui :focus-visible {
+  outline: var(--dashboard-focus-outline);
+  outline-offset: var(--dashboard-space-1);
+  box-shadow: var(--dashboard-focus-ring);
+}

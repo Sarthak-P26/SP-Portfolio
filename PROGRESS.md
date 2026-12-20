@@ -2,6 +2,67 @@
 
 ## Current state
 
+- Stage 13 Admin Dashboard is complete. The stage includes dashboard widgets, live visitor analytics, shared inbox retry, responsive chart labels and the pending admin session and draft safeguards. All 88 tests and the production build pass with the known large-chunk warning.
+
+- Phone Year chart labels are now Jan, Mar, Jun, Sep and Dec. Desktop remains unchanged. All 88 tests and the build pass with the known large-chunk warning.
+
+- Phone Year charts now label Mar, Jun, Sep and Dec at equal three-month intervals. Desktop retains all labels. All 88 tests and the build pass with the known large-chunk warning. Phone appearance remains unverified.
+
+- Mobile Year charts now show all 12 month labels on alternating rows, including December. Desktop labels remain on one row. All 88 tests and the build pass with the known large-chunk warning. Phone appearance remains unverified.
+
+- Dashboard chart bands, integer ticks and labels now follow a shared rule. Future months have muted labels and no bars. Visitor daily and total values subscribe only while Dashboard is active.
+- Inbox retry restarts the shell's shared listener, which updates the card, unread badge and notifications. Project and certificate reads are unchanged.
+- All 88 tests and the production build pass with the known large-chunk warning. Subscription lifecycle tests pass. Live Firebase updates, retry and chart appearance remain unverified.
+
+- Dashboard and session verification passed 84 tests and the production build. The known large-chunk warning remains. Added explicit tests for long editing and sleep under the current reminder-only policy.
+- The requested forced idle logout and busy-state guard are absent under the current open-tab policy. No session behavior was changed. Live login, drafts, uploads, responsive layout and LAN counting remain manual checks.
+
+- Dashboard polish updates avatar sizing and framing, chart height, labels and tooltips, year navigation, KPI action cues and safe-area spacing. Widget data sources are unchanged.
+- All 82 tests and the production build pass with the known large-chunk warning. Independent failure rendering is covered by tests. Screen appearance, touch interactions and keyboard behavior remain unverified.
+
+- Admin sessions now remain open while an admin tab is open. After an hour without activity, a non-blocking reminder offers Stay signed in and Log out now. There is no idle-triggered sign-out.
+- Open tabs share a browser lock where supported. A normal reload retains the section. Opening admin after the last admin tab closes requires sign-in on the next visit. Browser session restoration and unavailable locks can limit detection. Unsaved forms warn on close where supported.
+
+- Admin session stage replaces the absolute cap with a 60-minute idle limit and a two-minute warning. Activity is shared across tabs with 15-second write throttling. Fresh sign-in replaces the route with Dashboard; logout clears it. Reload preserves the route while the session remains valid.
+- Database writes, image processing and project draft writes are tracked as busy. Project drafts use local storage/IndexedDB. Certificates, Education, Skills and About/Resume edits are memory-only and now show an unsaved-changes warning before forced logout. Those edits can still be lost after dismissal.
+- All 83 tests and the build pass with the known large-chunk warning. Sleep detection uses a three-minute heartbeat gap and browser session cookies. Browsers cannot reliably distinguish short sleep, shutdown with session restoration, or timer suspension. Verify live sign-in, multi-tab activity, slow saves and sleep manually. No commit or deployment was made.
+
+- Checkpoint reviewed. Existing dashboard changes are preserved. No additional implementation was requested or made. All 80 tests and the production build pass with the known large-chunk warning. Responsive appearance and live widget retries remain unverified.
+
+- Dashboard visual polish adds all seven weekday labels and integer axis endpoints, aligned KPI sub-lines, a chevron and count chip for completed steps, three-line inbox rows and tinted overview icons. The grid aligns cards to the start.
+- All 80 tests and the production build pass with the known large-chunk warning. Chart label selection has test coverage. No data sources or reads changed. Visual checks remain manual.
+
+- Dashboard test pass expanded rolling-range, year, timezone, threshold, relative-time and first-name coverage. First-name extraction now uses a tested helper without changing the greeting behavior.
+- All 79 tests and the production build pass. The known large-chunk warning remains. Static searches found no dashboard hex colors outside tokens, console.log calls, dependency changes or visitor demo markers in dist. The existing project count read was moved into the shared dashboard loader. Visitor analytics refresh on dashboard reload. Browser and live LAN checks remain manual.
+
+- Dashboard polish adds independent loading/error feedback and widget-specific retries, formatted figures, compact phone spacing, safe-area sheet padding and improved text contrast. Removed obsolete dashboard components and helpers. The menu and chart retain keyboard controls.
+- Simulated loading, errors and empty data in a server-rendered dashboard test. Token contrast checks pass. All 73 tests and the production build pass with the known large-chunk warning. No screen inspection was performed. Phone layout, touch behavior and live retries remain for manual verification.
+
+- Inbox now shows the three latest messages, unread status, relative times and a weekly summary. Rows use the existing message focus behavior. Content overview links to the four sections and uses cached counts. The admin shell passes its existing message opener to the dashboard.
+- All 69 tests and the production build pass. The known large-chunk warning remains. Live message focus, counts and responsive appearance need manual verification. No new reads, deployment or commit were made.
+
+- Next steps now contains the ordered ten-check readiness list, progress, four-item preview, expansion and collapsed completed rows. Profile details and about/contact are separate checks. The readiness KPI uses the same pure checks. Source-link gaps are included; unread messages remain in Inbox.
+- Counts now say “2 of 3 needed” or “Done”. All 66 tests and the production build pass. Check the list, actions and compact layout manually.
+
+- Visitors card rebuilt with 7-day, 30-day and year views, comparison chips, best-day metrics, interactive SVG bars and an empty state. The hook reads daily counts once and the all-time total separately. Year comparisons use the preceding calendar year.
+- All 63 tests and the production build pass. The known large-chunk warning remains.
+- Development-only `?demo=empty|data|error|loading` supplies visitor states without Firebase writes. Production output was checked for the demo module and contained no matching code. Live values and visual interactions remain for manual review.
+
+- Dashboard layout rebuilt with the shared primitives. The header has a responsive Add menu, four linked KPIs, and skeleton slots for Next steps, Visitors, Inbox and Content overview. Desktop uses a 2:1 content grid; smaller screens use the requested order.
+- All 59 tests and the production build pass. The Education menu link opens the existing Education section. Layout, menu focus and live values remain for manual verification.
+
+- Added dashboard design tokens in `src/admin/dashboard/tokens.css` and reusable primitives in `primitives.jsx` with `primitives.css`. The inline icon set is in `Icon.jsx`. Existing dashboard layout remains in place. Tokens include focus, semantic colors, type, spacing, radius and reduced-motion styling.
+- All 59 tests and the production build pass. Primitive appearance and focus behavior remain for manual review.
+
+- Dashboard rules applied. Dashboard styles are scoped to `src/admin/dashboard/dashboard.css` and use shared tokens in `src/shared/styles.css`. Widgets have retry controls, and icons use the inline SVG component. Existing sidebar reads supply project and certificate summaries.
+- All 59 tests and the production build pass. No screen inspection was performed. Layout, touch targets, chart labels and retry behavior need manual verification at 320, 360, 390, 768, 1024 and 1440px. No commit or deployment was made.
+
+- Dashboard readiness, Needs attention and Quick actions are implemented. Readiness targets live in `src/admin/dashboard/readiness.js`. Checks use existing project/certificate summaries and lightweight metadata reads for profile, links, skills and education. Quick actions open the existing add forms. Screenshot checks remain deferred to image storage.
+- All 59 tests and the production build pass. Live Firebase values and the add flows still require manual review. No deployment or rules publication was performed.
+
+- Admin Dashboard core is implemented. It includes the profile thumbnail and date, linked statistics, month/year visitor chart, Kolkata date metrics and inbox pulse. Shared sidebar reads supply project and certificate summaries, and the existing live listener supplies messages. Skill and education counts use shallow reads.
+- Dashboard helper tests cover Kolkata dates, monthly sums, seven-day totals and inbox counts. All 55 tests and the production build pass. Browser access was declined, so visual checks at laptop and 320px and live Firebase reads remain unverified. No deployment or rules publication was performed.
+
 - Desktop Projects card footers now keep View details and the compact GitHub button on one row, with GitHub aligned right. Phone styles are unchanged.
 
 - Health check found and fixed an unhandled sign-out rejection during auth checks and guarded storage cleanup and activity writes when browser storage is blocked. No UI changes. Sidebar counts currently read full project and certificate records and subscribe to full messages.

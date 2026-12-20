@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { pushItem, readPath, removePath, writePath, writePaths } from '../shared/db.js';
 import { profileChanges } from './profileChanges.js';
+import { useUnsavedWork } from '../shared/useUnsavedWork.js';
 import useFormBack from '../shared/useFormBack.js';
 import { nextOrder } from '../shared/nextOrder.js';
 import TextField from './components/TextField.jsx';
@@ -59,6 +60,8 @@ export default function AboutPage() {
   const previousHash = useRef(window.location.hash);
   const restoringHash = useRef(false);
   const dirty = JSON.stringify(profile) !== JSON.stringify(savedProfile);
+  const initialLink = useRef('');
+  useUnsavedWork(dirty || Boolean(linkModal && JSON.stringify(linkDraft) !== initialLink.current));
   const closeToast = () => setToast(null);
   const showToast = useCallback((type, message) => setToast({ type, message }), []);
 
@@ -143,7 +146,9 @@ export default function AboutPage() {
     else { setHeroCutout(image?.preview || ''); setToast({ type: 'success', message: image ? 'Hero cutout saved.' : 'Hero cutout removed.' }); }
   }
   function openLinkEditor(link = null) {
-    setLinkDraft(link ? { ...link } : { type: 'GitHub', label: '', url: '', published: true, order: nextOrder(links), iconData: '' });
+    const draft = link ? { ...link } : { type: 'GitHub', label: '', url: '', published: true, order: nextOrder(links), iconData: '' };
+    initialLink.current = JSON.stringify(draft);
+    setLinkDraft(draft);
     setLinkModal(link || { isNew: true });
   }
   async function saveLink(event) {
