@@ -15,11 +15,11 @@ function greeting(now) {
   return hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
 }
 
-function Avatar({ name, photo }) {
+function Avatar({ name, photo, focusX, focusY }) {
   const [failed, setFailed] = useState(false);
   const initials = String(name || '').trim().split(/\s+/).filter(Boolean).slice(0, 2).map(word => word[0].toUpperCase()).join('') || 'A';
   return <span className="dashboard-header-avatar" aria-hidden="true">
-    {photo && !failed ? <img src={photo} alt="" onError={() => setFailed(true)} /> : initials}
+    {photo && !failed ? <img src={photo} alt="" style={{ objectPosition: `${Number.isFinite(focusX) ? Math.max(0, Math.min(100, focusX)) : 50}% ${Number.isFinite(focusY) ? Math.max(0, Math.min(100, focusY)) : 0}%` }} onError={() => setFailed(true)} /> : initials}
   </span>;
 }
 
@@ -81,14 +81,14 @@ function AddMenu() {
   </div>;
 }
 
-export default function DashboardHeader({ name, photo, now, status, onRetry }) {
+export default function DashboardHeader({ name, photo, focusX, focusY, now, status, onRetry }) {
   const firstName = firstNameFrom(name);
   const date = new Intl.DateTimeFormat('en-IN', {
     timeZone: 'Asia/Kolkata', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
   }).format(now);
   return <header className="dashboard-header">
     <div className="dashboard-header-identity">
-      <Avatar key={photo || name || 'admin'} name={name} photo={photo} />
+      <Avatar key={photo || name || 'admin'} name={name} photo={photo} focusX={focusX} focusY={focusY} />
       <div className="dashboard-header-text"><h1>{greeting(now)}{firstName ? `, ${firstName}` : ''}</h1>
         <p>{date}</p>
         {status === 'loading' && <Skeleton label="Loading profile" />}

@@ -1,6 +1,90 @@
 # Project Progress
 
+## About & Links master polish
+- Refined tab, button, switch and option states; centered the wider layout and added dirty footers and responsive drop zones.
+- Resume Save now requires a valid changed link or PDF edit. Existing save and processing paths remain unchanged.
+- All 109 tests and the build pass with the known chunk warning. Visual contrast and phone interactions remain unverified.
+
+## About & Links layout fix
+- Mounted accessible tab panels with session selection; removed the summary and refined field, photo, resume and link spacing.
+- Scoped button styles and confirmation controls to this page. All 109 tests and the build pass with the known chunk warning.
+- Phone layout, keyboard interaction and live saves remain visually unverified. No commit made.
+
+## About & Links presentation redesign
+
+- Replaced the sidebar preview and status controls with a centered layout, sticky tabs, saved-value summary and simplified Profile, Photos, Resume and Links cards. Links use a phone sheet and inline row actions.
+- Existing data paths and image processing remain in place. Loading shows a skeleton and failed page reads offer Retry. All 109 tests and the build pass with the known chunk warning. Responsive appearance, keyboard behavior and live saves remain unverified.
+
+## About & Links follow-up
+
+- Links now show Saving during writes and Error on failure. Hero processing tries WebP quality 1 then 0.95, steps down to fit 3 MB, and uses PNG when WebP is unavailable. The helper reports the stored dimensions, format and size.
+- Fake-encoder tests cover selection and step-down. All 109 tests and the build pass with the known large-chunk warning. Real browser encoding and live saves remain unverified.
+
+## About & Links final test
+
+- Compared the inventory against the implementation and restored photo filename and thumbnail-stat display. Added tests for word counts, dirty comparisons and validation boundaries. All 107 tests and the build pass with the known large-chunk warning.
+- Links save immediately in their editor or on reorder. Their section chip does not show a saving transition. Resized hero output remains lossless PNG instead of lossless WebP. Live Firebase, real images and visual checks remain unverified.
+
+## About & Links part 4
+
+- Resume uses a segmented source selector, PDF drop zone, active-source actions and link testing. Google Drive links show sharing guidance and can store a derived download URL. Existing PDF and link status actions remain available.
+- Links now use compact rows, publish switches and action menus. The editor detects pasted platforms, checks URL domains, normalizes email links and supports testing. Existing platforms and custom icons remain available.
+- All 102 tests and the build pass with the known large-chunk warning. Live saves, Drive access and responsive layout remain unverified.
+
+## About & Links part 3
+
+- Added photo and hero slots with drop, replace, confirmed remove, full-size inspection, quality reports, crop previews, focal point controls and hero background checks. Profile focal points also position the dashboard avatar.
+- New uploads retain eligible original bytes and generate 480px thumbnails. Browser image decoding handles EXIF orientation. Oversized hero images use lossless PNG to preserve alpha because canvas cannot guarantee lossless WebP encoding. Existing images are untouched until replaced.
+- All 100 tests and the build pass with the known large-chunk warning. Real image quality, EXIF, transparency and live Firebase saves remain unverified.
+
+## About & Links part 2
+
+- Profile now groups Basics, About, Contact and Availability. About grows with a word count; contact errors appear on blur and are checked again on save. Availability retains its text when off and supports up to five optional roles under `profile/desiredRoles`.
+- All 97 tests and the build pass with the known large-chunk warning. Switch appearance, responsive layout and live Firebase saves remain unverified.
+
+## About & Links part 1
+
+- Added section cards, sticky navigation, a desktop data preview and readiness checklist. Profile and resume edits have Save/Discard controls and a phone bottom bar. Photos save immediately and links save in their editor or on reorder. Their section footer controls remain disabled because there is no staged change to save.
+- Route and unload guards cover About edits and resume drafts. All 95 tests and the build pass with the known large-chunk warning. Visual layout and live Firebase saves remain unverified.
+
+## About & Links inventory
+
+# About & Links capability inventory
+
+## Profile
+
+- Name and headline are required. Tagline has a 40-word limit. About paragraph, location, public email (validated when present), optional phone, open-to-work text and its visibility toggle are editable.
+- Save validates and writes changed profile fields only. Loading, saving, success/error toasts and unsaved-change navigation and unload warnings are present.
+
+## Images
+
+- Profile photo supports choose, replace, preview and remove. Original and generated thumbnail are saved separately. Preview includes dimensions, size, name and format. Image validation limits files to 10 MB.
+- Optional transparent hero cutout supports choose, replace, preview and remove, saved separately without a thumbnail. Processing and errors are displayed.
+
+## Resume
+
+- Choose PDF upload or HTTPS link to edit. Download filename has a profile-based default. PDF selection validates MIME, signature and 2 MB size.
+- Save activates the selected source while retaining the other source. Saved PDF and link cards show active status and metadata. PDF supports preview and download; link supports preview. Both support make active and confirmed removal.
+- Errors, busy state and unsaved-work warnings remain available.
+
+## Social links
+
+- Add and edit type, label, URL, optional custom icon, publication status and order. Supported types include GitHub, LinkedIn, X, Instagram, YouTube, LeetCode, Kaggle, HackerRank, Medium, Telegram, WhatsApp, Email, Website, Resume and Other.
+- Known hosts infer type. Other requires a label. Email requires mailto, other URLs require HTTPS, and Resume requires a saved resume and allows only one link. Custom icons support preview, replace and remove, with SVG and raster validation and size limits.
+- List shows icon, label, type, publication status and order. Move up/down, edit and confirmed delete are available. Editor supports save and cancel. Empty state and success/error feedback are present.
+
+## Compatibility
+
+Preserve existing profile, media and links paths and metadata, including separately stored images and resume. Public rendering and Firebase rules remain unchanged.
+
+
+### Save paths
+
+Profile edits write changed fields under /profile. Photo writes /profile/photoThumb and /media/profilePhoto; hero writes /media/heroCutout. Resume writes /profile/resume and /media/resume. Links write /links/{id}, iconData and order fields; new links use push. Photo changes and link reordering save immediately.
+
 ## Current state
+
+- About & Links inventory recorded in `ABOUT_LINKS_INVENTORY.md`. No runtime changes made. All 95 tests and the build pass with the known large-chunk warning. Visual layout remains unverified.
 
 - Final dashboard and navigation verification passed all 95 tests and the production build. Rules JSON parses, dashboard static searches found no inline hex colors or console logs, and visitor demo code is absent from the build. Browser permission blocked a fresh local visual check. Live Firebase and physical phone checks remain unverified. The build retains the known large-chunk warning.
 
@@ -256,3 +340,9 @@
 ## Verification
 
 Run npm test and npm run build. Check both entries with npm run preview. Use npm run dev for local development. Verify project editing, visibility, ordering and playback manually on desktop and a 320 px screen. For phone testing, use the network URL printed by Vite and check image saving and draft recovery. A timed-out save may still finish, so check the result before retrying.
+
+- Photo Inspect now shows stored file details without opening the full image. Regular preview remains unchanged. 109 tests and build passed; known chunk warning. Visual behavior not verified.
+
+## About & Links resume display
+- Removed photo Inspect. The active resume shows Link or PDF with Preview; other saved sources remain accessible.
+- Tests and build pass with the known chunk warning. Visual behavior not verified. No commit made.

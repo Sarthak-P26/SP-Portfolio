@@ -1,6 +1,13 @@
 import React from 'react';
 
 const paths = {
+  user: 'M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0z M4 21v-2a8 8 0 0 1 16 0v2',
+  image: 'M3 4h18v16H3z M7 9a2 2 0 1 0 4 0 2 2 0 0 0-4 0z M3 17l5-5 4 4 4-6 5 7',
+  'file-text': 'M5 3h9l5 5v13H5z M14 3v6h5 M8 13h8 M8 17h8',
+  upload: 'M12 16V3 M7 8l5-5 5 5 M4 16v5h16v-5',
+  link: 'M10 13a4 4 0 0 0 6 0l4-4a4 4 0 0 0-6-6l-2 2 M14 11a4 4 0 0 0-6 0l-4 4a4 4 0 0 0 6 6l2-2',
+  up: 'M12 20V4 M5 11l7-7 7 7',
+  down: 'M12 4v16 M5 13l7 7 7-7',
   home: 'M3 10l9-7 9 7v10h-7v-6h-4v6H3z',
   eye: 'M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0',
   mail: 'M3 5h18v14H3z M3 6l9 7 9-7',

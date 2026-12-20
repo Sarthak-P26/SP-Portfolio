@@ -72,6 +72,10 @@ function DashboardShell({ user, onLogOut }) {
   const [route, setRoute] = useState(getCurrentRoute);
   const routeRef = useRef(route);
   const certificateDirty = useRef(false);
+  const allowLeave = useRef(false);
+  function hasGuardedChanges() {
+    return certificateDirty.current || (routeRef.current === 'about-links' && hasUnsavedWork());
+  }
   const [pendingNavigation, setPendingNavigation] = useState(null);
   const setCertificateDirty = useCallback(value => { certificateDirty.current = value; }, []);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -161,12 +165,13 @@ function DashboardShell({ user, onLogOut }) {
   useEffect(() => {
     function updateRoute() {
       const next = getCurrentRoute();
-      if (certificateDirty.current && next !== routeRef.current) {
+      if (!allowLeave.current && hasGuardedChanges() && next !== routeRef.current) {
         window.history.replaceState(window.history.state, '', `#/${routeRef.current}`);
         setPendingNavigation(next);
         setMenuOpen(false);
         return;
       }
+      allowLeave.current = false;
       routeRef.current = next;
       setRoute(next); setMenuOpen(false);
     }
@@ -229,12 +234,13 @@ function DashboardShell({ user, onLogOut }) {
   }, [sectionRoute]);
   function logOut() {
     setMenuOpen(false);
-    if (certificateDirty.current) setPendingNavigation('logout');
+    if (hasGuardedChanges()) setPendingNavigation('logout');
     else onLogOut();
   }
   function navigateAway() {
     const target = pendingNavigation;
     certificateDirty.current = false;
+    allowLeave.current = true;
     setPendingNavigation(null);
     if (target === 'logout') onLogOut();
     else window.location.hash = `/${target}`;
@@ -243,7 +249,7 @@ function DashboardShell({ user, onLogOut }) {
     setMessageNotification('');
     const targetMessageId = messageId || newestMessageId([...messagesById.current.values()], newMessageIds);
     if (targetMessageId) setFocusMessageId(targetMessageId);
-    if (certificateDirty.current && routeRef.current !== 'messages') {
+    if (hasGuardedChanges() && routeRef.current !== 'messages') {
       setPendingNavigation('messages');
       return;
     }
@@ -267,7 +273,7 @@ function DashboardShell({ user, onLogOut }) {
       <nav ref={navigation} aria-label="Admin navigation">
         {adminPages.map(page => <a key={page.route} href={`#/${page.route}`}
           onClick={event => {
-            if (certificateDirty.current && page.route !== route) {
+            if (hasGuardedChanges() && page.route !== route) {
               event.preventDefault(); setMenuOpen(false); setPendingNavigation(page.route);
               return;
             }
@@ -299,8 +305,8 @@ function DashboardShell({ user, onLogOut }) {
       </Suspense></main>
     </section>
     {messageNotification && <NewMessageNotice notice={messageNotification} onOpen={openMessages} onDismiss={dismissMessageNotification} />}
-    {pendingNavigation && <Modal title="Leave certificate editor?" historyEntry={false} onClose={() => setPendingNavigation(null)}>
-      <p>Your certificate has unsaved changes. Stay to finish editing, or discard them and leave.</p>
+    {pendingNavigation && <Modal title="Leave editor?" historyEntry={false} onClose={() => setPendingNavigation(null)}>
+      <p>This editor has unsaved changes. Stay to finish editing, or discard them and leave.</p>
       <div className="button-row"><button type="button" className="secondary-action" onClick={() => setPendingNavigation(null)}>Keep editing</button>
         <button type="button" className="danger-button" onClick={navigateAway}>Discard and leave</button></div>
     </Modal>}
@@ -390,7 +396,8 @@ function AdminPage() {
       setIdleWarning(decision === 'warning');
       return true;
     }
-    function activity(event) {      if (event.target?.closest?.('.session-reminder')) return;
+    function activity(event) {
+      if (event.target?.closest?.('.session-reminder')) return;
       if (event.type === 'focusin' && !event.target?.matches?.('input, textarea, select, [contenteditable="true"]')) return;
       if (checkSession() && recordAdminActivity()) setIdleWarning(false);
     }

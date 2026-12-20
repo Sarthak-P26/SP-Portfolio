@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client';
 import { readPath, readPublishedPath } from './shared/db.js';
 import LinkIcon from './admin/components/LinkIcon.jsx';
 import { resumeDestination } from './shared/publicResume.js';
+import { driveDownloadUrl } from './shared/linkUrls.js';
 import ContactForm from './shared/ContactForm.jsx';
 import { trackVisitor } from './shared/trackVisitor.js';
 import './shared/styles.css';
@@ -67,6 +68,8 @@ function PublicPage() {
   const publicLinks = activeResume && !links.some(link => link.type === 'Resume')
     ? [...links, { type: 'Resume', label: 'Resume', url: '' }] : links;
   return <main><h1>Portfolio site</h1><nav className="public-links" aria-label="Social links">{publicLinks.filter(link => link.type !== 'Resume' || activeResume).map((link, index) => <a key={`${link.type}-${link.url}-${index}`} href={link.type === 'Resume' ? activeResume : link.url} onClick={link.type === 'Resume' ? openResume : undefined} target="_blank" rel="noreferrer"><LinkIcon link={link} /><span>{link.label || link.type}</span></a>)}</nav>
+    {resume?.mode === 'link' && resume.directDownloadUrl && resume.directDownloadUrl === driveDownloadUrl(resume.link) &&
+      <a href={resume.directDownloadUrl} target="_blank" rel="noreferrer">Download resume</a>}
     {resumeMessage && <p role="status">{resumeMessage} {resumeFallback && <a href={resumeFallback} target="_blank" rel="noreferrer">Open resume</a>}</p>}
     <ContactForm />
     <Suspense fallback={null}><PortfolioProjects projects={projects} /><PortfolioSkills /><PortfolioCertificates /><PortfolioEducation /></Suspense></main>;

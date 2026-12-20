@@ -83,8 +83,8 @@ export default function useDashboardData(active, setProjectCount, setCertificate
   async function loadProfile() {
     setProfile(loading);
     try {
-      const [name, photo] = await Promise.all([readValue('profile/name'), readValue('profile/photoThumb')]);
-      setProfile(ready({ name: name || '', photo: photo || '' }));
+      const [name, photo, focusX, focusY] = await Promise.all([readValue('profile/name'), readValue('profile/photoThumb'), readValue('profile/focusX'), readValue('profile/focusY')]);
+      setProfile(ready({ name: name || '', photo: photo || '', focusX, focusY }));
     } catch { setProfile(failed); }
   }
   async function loadFields() {

@@ -1,10 +1,12 @@
 // Manages separate PDF and link resume sources and their active public selection.
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useUnsavedWork } from '../shared/useUnsavedWork.js';
 import { readPath, removePath, writePath } from '../shared/db.js';
 import TextField from './components/TextField.jsx';
 import ConfirmDialog from './components/ConfirmDialog.jsx';
-import FileChooser from './components/FileChooser.jsx';
+import { Button, Chip, Icon } from './dashboard/primitives.jsx';
+import { driveDownloadUrl, httpsUrl } from '../shared/linkUrls.js';
+import { resumeDraftDirty } from './formValues.js';
 
 function cleanDownloadName(value) {
   const base = String(value || '').replace(/\.pdf$/i, '').trim().replace(/\s+/g, '-').replace(/[^a-zA-Z0-9-]/g, '').replace(/-+/g, '-').replace(/^-|-$/g, '');
@@ -17,7 +19,7 @@ function pdfBlob(dataUrl) {
   const bytes = header.includes(';base64') ? Uint8Array.from(atob(body), character => character.charCodeAt(0)) : new TextEncoder().encode(decodeURIComponent(body));
   return new Blob([bytes], { type: 'application/pdf' });
 }
-export default function ResumeSection({ profileName, onToast, onResumeChange }) {
+export default function ResumeSection({ profileName, onToast, onResumeChange, onDirtyChange }) {
   const [resume, setResume] = useState(null);
   const [pdfData, setPdfData] = useState('');
   const [mode, setMode] = useState('upload');
@@ -26,8 +28,19 @@ export default function ResumeSection({ profileName, onToast, onResumeChange }) 
   const [busy, setBusy] = useState(false);
   const [pendingPdf, setPendingPdf] = useState(null);
   const [removeSource, setRemoveSource] = useState(null);
-  useUnsavedWork(Boolean(pendingPdf) || mode !== (resume?.mode || 'upload') || link !== (resume?.link || '') ||
-    downloadName !== cleanDownloadName(resume?.downloadName || defaultDownloadName(profileName)));
+  const pdfInput = useRef(null);
+  const [dragOver, setDragOver] = useState(false);
+  const dirty = resumeDraftDirty({ pendingPdf, mode, link, downloadName, saved: resume,
+    defaultName: defaultDownloadName(profileName), cleanName: cleanDownloadName });
+  const canSave = dirty && (mode === 'link'
+    ? Boolean(httpsUrl(link)) && link.trim() !== (resume?.link || '').trim()
+    : Boolean(pendingPdf || (pdfData && downloadName !== cleanDownloadName(resume?.downloadName || defaultDownloadName(profileName)))));
+  useUnsavedWork(dirty);
+  useEffect(() => { onDirtyChange?.(dirty, busy); }, [dirty, busy, onDirtyChange]);
+  function discard() {
+    setMode(resume?.mode || 'upload'); setLink(resume?.link || ''); setPendingPdf(null);
+    setDownloadName(cleanDownloadName(resume?.downloadName || defaultDownloadName(profileName)));
+  }
   useEffect(() => {
     Promise.all([readPath('profile/resume'), readPath('media/resume')]).then(([meta, data]) => {
       if (meta.error) onToast('error', meta.error);
@@ -35,11 +48,12 @@ export default function ResumeSection({ profileName, onToast, onResumeChange }) 
       if (data.error) onToast('error', data.error); else setPdfData(data.data || '');
     });
   }, [onToast, onResumeChange]);
-  async function pickPdf(event) {
-    const file = event.target.files?.[0]; event.target.value = '';
+  async function pickPdf(file) {
     if (!file) return;
     if (file.size > 2 * 1024 * 1024) { onToast('error', 'PDF is over 2 MB. Compress it and try again.'); return; }
-    const signature = String.fromCharCode(...new Uint8Array(await file.slice(0, 5).arrayBuffer()));
+    let signature;
+    try { signature = String.fromCharCode(...new Uint8Array(await file.slice(0, 5).arrayBuffer())); }
+    catch { onToast('error', 'Could not read this PDF file.'); return; }
     if (file.type !== 'application/pdf' || signature !== '%PDF-') { onToast('error', 'Choose a valid PDF: its type must be application/pdf and its content must start with %PDF-.'); return; }
     const reader = new FileReader();
     reader.onload = () => setPendingPdf({ data: reader.result, fileName: file.name, size: file.size });
@@ -50,7 +64,7 @@ export default function ResumeSection({ profileName, onToast, onResumeChange }) 
     setBusy(true);
     const updatedAt = Date.now();
     let nextData = pdfData;
-    if (mode === 'link' && !/^https:\/\//i.test(link.trim())) { onToast('error', 'Resume link must start with https://.'); setBusy(false); return; }
+    if (mode === 'link' && !httpsUrl(link)) { onToast('error', 'Resume link must start with https://.'); setBusy(false); return; }
     if (mode === 'upload' && pendingPdf) {
       const savedPdf = await writePath('media/resume', pendingPdf.data);
       if (savedPdf.error) { onToast('error', savedPdf.error); setBusy(false); return; }
@@ -64,6 +78,7 @@ export default function ResumeSection({ profileName, onToast, onResumeChange }) 
       fileName: pendingPdf && mode === 'upload' ? pendingPdf.fileName : (resume?.fileName || ''),
       size: pendingPdf && mode === 'upload' ? pendingPdf.size : (resume?.size || 0),
       downloadName: cleanDownloadName(downloadName),
+      ...(mode === 'link' ? { directDownloadUrl: driveDownloadUrl(link) } : {}),
       updatedAt,
       ...(mode === 'upload' ? { pdfUpdatedAt: updatedAt } : { linkUpdatedAt: updatedAt })
     };
@@ -72,7 +87,7 @@ export default function ResumeSection({ profileName, onToast, onResumeChange }) 
     else {
       const nameResult = await writePath('profile/resume/downloadName', meta.downloadName);
       if (nameResult.error) onToast('error', nameResult.error);
-      else { setResume(meta); setDownloadName(meta.downloadName); setPdfData(nextData); setLink(meta.link); setPendingPdf(null); onResumeChange(meta); onToast('success', `${mode === 'upload' ? 'PDF' : 'Resume link'} saved and set active.`); }
+      else { setResume(meta); setDownloadName(meta.downloadName); setPdfData(nextData); setLink(meta.link); setPendingPdf(null); onResumeChange(meta); onToast('success', 'Saved'); }
     }
     setBusy(false);
   }
@@ -109,7 +124,7 @@ export default function ResumeSection({ profileName, onToast, onResumeChange }) 
       if (saved.error) onToast('error', saved.error);
       else { setResume(meta); onResumeChange(meta); onToast('success', 'Saved PDF removed.'); }
     } else {
-      const meta = { ...resume, mode: resume?.mode === 'link' ? (pdfData ? 'upload' : '') : resume?.mode, link: '', linkUpdatedAt: 0, updatedAt: Date.now() };
+      const meta = { ...resume, mode: resume?.mode === 'link' ? (pdfData ? 'upload' : '') : resume?.mode, link: '', directDownloadUrl: '', linkUpdatedAt: 0, updatedAt: Date.now() };
       const saved = await writePath('profile/resume', meta);
       if (saved.error) onToast('error', saved.error);
       else { setResume(meta); setLink(''); onResumeChange(meta); onToast('success', 'Saved resume link removed.'); }
@@ -121,15 +136,73 @@ export default function ResumeSection({ profileName, onToast, onResumeChange }) 
   const fileName = pendingPdf?.fileName || resume?.fileName || '';
   const fileSize = pendingPdf?.size || resume?.size || 0;
   const updatedPdf = resume?.pdfUpdatedAt || resume?.updatedAt;
-  return <section className="resume-section"><h2>Resume</h2>
-    <fieldset className="resume-mode"><legend>Choose source to edit</legend><label><input type="radio" name="resume-mode" checked={mode === 'upload'} onChange={() => setMode('upload')} /> Upload a PDF</label><label><input type="radio" name="resume-mode" checked={mode === 'link'} onChange={() => setMode('link')} /> Use a link</label></fieldset>
-    <TextField label="Download file name" value={downloadName} onChange={event => setDownloadName(event.target.value)} hint={`Default: ${defaultDownloadName(profileName)}`} />
-    {mode === 'upload' ? <div className="form-field"><span className="field-label">PDF file (max 2 MB)</span><FileChooser label="Choose PDF" fileName={fileName} size={fileSize} saved={!pendingPdf && pdfExists} onChange={pickPdf} /></div> : <TextField label="Resume URL" value={link} onChange={event => setLink(event.target.value)} hint="Link must start with https://." />}
-    <button type="button" onClick={saveResume} disabled={busy}>{busy ? 'Saving…' : 'Save resume'}</button>
-    <div className="resume-cards">
-      <article className="resume-card"><div className="resume-card-text"><h3>PDF {resume?.mode === 'upload' && pdfExists && <span className="active-resume-badge">Active on the public site</span>}</h3><p className="resume-filename" title={resume?.fileName || ''}>{resume?.fileName || 'No PDF saved'}{pdfExists && <> · {(resume.size / 1024).toFixed(0)} KB · Updated {new Date(updatedPdf).toLocaleDateString()}</>}</p></div><div className="resume-card-actions">{pdfExists && <button type="button" className="secondary-action" onClick={previewPdf}>Preview</button>}{pdfExists && <button type="button" className="secondary-action" onClick={downloadPdf}>Download</button>}{pdfExists && resume?.mode !== 'upload' && <button type="button" className="secondary-action" onClick={() => makeActive('upload')} disabled={busy}>Make active</button>}{pdfExists && <button type="button" className="danger-button" onClick={() => setRemoveSource('upload')}>Remove</button>}</div></article>
-      <article className="resume-card"><div className="resume-card-text"><h3>Link {resume?.mode === 'link' && linkExists && <span className="active-resume-badge">Active on the public site</span>}</h3><p className="resume-link-url" title={resume?.link || ''}>{resume?.link || 'No resume link saved'}</p></div><div className="resume-card-actions">{linkExists && <button type="button" className="secondary-action" onClick={previewLink}>Preview</button>}{linkExists && resume?.mode !== 'link' && <button type="button" className="secondary-action" onClick={() => makeActive('link')} disabled={busy}>Make active</button>}{linkExists && <button type="button" className="danger-button" onClick={() => setRemoveSource('link')}>Remove</button>}</div></article>
+  function previewActive() { if (resume?.mode === 'link') previewLink(); else if (pdfExists) previewPdf(); }
+  const activeSource = resume?.mode === 'link' && linkExists ? 'Link' : resume?.mode === 'upload' && pdfExists ? 'PDF' : '';
+  return <section className="resume-section">
+    <div className="about-resume-options" role="group" aria-label="Resume source to edit">
+      {[['link', 'Link', 'Use a hosted resume link.', 'link'], ['upload', 'Upload PDF', 'Upload a PDF file.', 'file-text']].map(([value, label, help, icon]) =>
+        <button key={value} type="button" className={`about-resume-option ${mode === value ? 'is-selected' : ''}`}
+          aria-pressed={mode === value} onClick={() => setMode(value)}>
+          <Icon name={icon} /><span><strong>{label}</strong><small>{help}</small></span>
+          {mode === value && <Icon name="check" />}
+        </button>)}
     </div>
-    {removeSource && <ConfirmDialog title={removeSource === 'upload' ? 'Remove saved PDF?' : 'Remove saved resume link?'} onCancel={() => setRemoveSource(null)} onConfirm={confirmRemove} />}
+    {mode === 'upload' ? <>
+      <TextField label="Download file name" value={downloadName} onChange={event => setDownloadName(event.target.value)} hint={`Default: ${defaultDownloadName(profileName)}`} />
+      <div>
+        <button type="button" className={`about-drop-zone ${dragOver ? 'is-dragging' : ''}`} onClick={() => pdfInput.current?.click()}
+          onDragOver={event => { event.preventDefault(); setDragOver(true); }} onDragLeave={() => setDragOver(false)}
+          onDrop={event => { event.preventDefault(); setDragOver(false); void pickPdf(event.dataTransfer.files[0]); }}>
+          <Icon name="upload" />Choose PDF or drop it here · max 2 MB
+        </button>
+        <input ref={pdfInput} type="file" accept="application/pdf" hidden onChange={event => {
+          const file = event.target.files?.[0]; event.target.value = ''; void pickPdf(file);
+        }} />
+        {fileName && <p>{fileName} · {(fileSize / 1024).toFixed(0)} KB{!pendingPdf && updatedPdf ? ` · Updated ${new Date(updatedPdf).toLocaleDateString()}` : ' · Not saved'}</p>}
+      </div>
+    </> : <>
+      <TextField label="Resume URL" value={link} onChange={event => setLink(event.target.value)} hint="Link must start with https://." />
+      <p className="field-hint">Google Drive links must be shared as 'Anyone with the link'.</p>
+    </>}
+    <div className="about-footer">
+      <span className="about-dirty" aria-live="polite">{dirty ? 'Unsaved changes' : ''}</span>
+      <Button variant="primary" onClick={saveResume} disabled={busy || !canSave}>{busy ? 'Saving…' : 'Save resume'}</Button>
+    </div>
+    <div className="resume-cards">
+      <article className="resume-card">
+        <div className="resume-card-text">
+          <h3>Current resume <Chip tone={activeSource ? 'success' : 'neutral'}>{activeSource || 'None'}</Chip></h3>
+          <p className="resume-link-url" title={activeSource === 'Link' ? resume?.link : resume?.fileName}>
+            {activeSource === 'Link' ? resume.link : activeSource === 'PDF' ? (resume.fileName || 'Uploaded PDF') : 'No active resume'}
+          </p>
+        </div>
+        {activeSource && <div className="resume-card-actions">
+          <Button onClick={previewActive}>Preview</Button>
+          {activeSource === 'PDF' && <Button variant="ghost" onClick={downloadPdf}>Download</Button>}
+          <Button variant="ghost" className="about-danger" onClick={() => setRemoveSource(activeSource === 'PDF' ? 'upload' : 'link')}>Remove</Button>
+        </div>}
+      </article>
+      {((pdfExists && activeSource !== 'PDF') || (linkExists && activeSource !== 'Link')) && <details>
+        <summary>Other saved resume sources</summary>
+        {pdfExists && activeSource !== 'PDF' && <div className="resume-card">
+          <span>PDF � {resume.fileName}</span>
+          <div className="resume-card-actions">
+            <Button onClick={previewPdf}>Preview</Button>
+            <Button variant="ghost" onClick={downloadPdf}>Download</Button>
+            <Button variant="ghost" disabled={busy} onClick={() => makeActive('upload')}>Make active</Button>
+            <Button variant="ghost" className="about-danger" onClick={() => setRemoveSource('upload')}>Remove</Button>
+          </div>
+        </div>}
+        {linkExists && activeSource !== 'Link' && <div className="resume-card">
+          <span>Link</span>
+          <div className="resume-card-actions">
+            <Button onClick={previewLink}>Preview</Button>
+            <Button variant="ghost" disabled={busy} onClick={() => makeActive('link')}>Make active</Button>
+            <Button variant="ghost" className="about-danger" onClick={() => setRemoveSource('link')}>Remove</Button>
+          </div>
+        </div>}
+      </details>}
+    </div>
+    {removeSource && <ConfirmDialog className="about-confirm" title={removeSource === 'upload' ? 'Remove saved PDF?' : 'Remove saved resume link?'} onCancel={() => setRemoveSource(null)} onConfirm={confirmRemove} />}
   </section>;
 }

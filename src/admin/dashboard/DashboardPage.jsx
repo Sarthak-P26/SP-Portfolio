@@ -40,7 +40,7 @@ export default function DashboardPage({ data, onOpenMessage }) {
     };
   }
   return <div className="dashboard-page">
-    <DashboardHeader name={profile.name} photo={profile.photo} now={now} status={data.profile.status} onRetry={() => data.retry(['profile'])} />
+    <DashboardHeader name={profile.name} photo={profile.photo} focusX={profile.focusX} focusY={profile.focusY} now={now} status={data.profile.status} onRetry={() => data.retry(['profile'])} />
     <section className="dashboard-stats" aria-label="Dashboard statistics">
       <DashboardKpi data={data} keys={['visitors']} label="Visitors, last 7 days" select={() => formatNumber(lastSevenDays(data.visitors.data.daily, today))}
         detail={data.visitors.status === 'ready' ? `${formatNumber(countValue(data.visitors.data.total))} all time` : undefined} icon="eye"
