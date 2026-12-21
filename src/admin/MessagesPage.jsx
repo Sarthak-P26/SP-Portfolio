@@ -1,10 +1,12 @@
 // Admin-only inbox for visitor messages.
 import { useEffect, useState } from 'react';
+import SearchField from './components/SearchField.jsx';
 import { removePath, subscribePath, writePath } from '../shared/db.js';
 import { filterMessages, sortMessages } from '../shared/messages.js';
 import { copyText, offerSelectableText } from '../shared/copyText.js';
 import ConfirmDialog from './components/ConfirmDialog.jsx';
 import Toast from './components/Toast.jsx';
+import PageHeader from './components/PageHeader.jsx';
 
 function fullDate(value) {
   const date = new Date(Number(value));
@@ -97,9 +99,9 @@ export default function MessagesPage({ onUnreadCountChange, newMessageIds = [], 
   ];
 
   return <section className="messages-page">
-    <header className="messages-heading"><div><p className="messages-eyebrow">PORTFOLIO INBOX</p><h1>Messages</h1><p>Messages sent through the contact form on your public portfolio.</p></div></header>
+    <PageHeader className="messages-heading" eyebrow="PORTFOLIO INBOX" title="Messages" subtitle="Messages sent through the contact form on your public portfolio." />
     <div className="messages-toolbar">
-      <div className="messages-search"><label htmlFor="message-search">Search messages</label><input id="message-search" type="search" placeholder="Search by sender, email or message" value={search} onChange={event => setSearch(event.target.value)} /></div>
+      <div className="messages-search"><SearchField id="message-search" label="Search messages" placeholder="Search by sender, email or message" value={search} onChange={event => setSearch(event.target.value)} /></div>
       <div className="message-filters" role="group" aria-label="Filter messages">{filterOptions.map(([value, label]) => <button type="button" key={value} className={filter === value ? 'message-filter active' : 'message-filter'} aria-pressed={filter === value} onClick={() => setFilter(value)}>{label}</button>)}</div>
       <p>Showing {filtered.length} of {messages.length}</p>
     </div>

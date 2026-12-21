@@ -1,27 +1,39 @@
 import React, { useEffect, useState } from 'react';
 import DashboardHeader from './DashboardHeader.jsx';
-import InboxCard from './InboxCard.jsx';
 import ContentOverview from './ContentOverview.jsx';
-import NextStepsCard from './NextStepsCard.jsx';
 import VisitorsCard from './VisitorsCard.jsx';
 import { KpiCard } from './primitives.jsx';
 import WidgetFeedback from './WidgetFeedback.jsx';
-import { formatNumber, widgetStatus } from './widgetState.js';
 import { countValue, kolkataDateKey, lastSevenDays } from './dashboardHelpers.js';
-import { nextStepsChecks, readinessInput, readinessPercent } from './readiness.js';
+import { formatNumber, widgetStatus } from './widgetState.js';
+import { visitorRange } from './visitorAnalytics.js';
+import { inboxSummary } from './overviewHelpers.js';
 import './tokens.css';
 import './primitives.css';
 import './dashboard.css';
 
-function DashboardKpi({ data, keys, label, select, ...props }) {
+function DashboardKpi({ data, keys, label, select, children, ...props }) {
   const status = widgetStatus(data, keys);
-  if (status !== 'ready') return <KpiCard label={label} icon={props.icon}
-    value="—"
+  if (status !== 'ready') return <KpiCard label={label} icon={props.icon} number={props.number}
+    value={status === 'loading' ? <span className="dashboard-kpi-skeleton" aria-label={`Loading ${label}`} /> : '—'}
     detail={<WidgetFeedback status={status} label={label.toLowerCase()} onRetry={() => data.retry(keys)} />} />;
-  return <KpiCard label={label} value={select()} {...props} />;
+  return <KpiCard label={label} value={select()} {...props}>{children}</KpiCard>;
 }
 
-export default function DashboardPage({ data, onOpenMessage }) {
+function Sparkline({ points }) {
+  const values = points.map(point => point.value);
+  const max = Math.max(1, ...values);
+  const path = values.map((value, index) => `${index ? 'L' : 'M'} ${index * 100 / Math.max(1, values.length - 1)} ${24 - value / max * 20}`).join(' ');
+  return <svg className="dashboard-sparkline" viewBox="0 0 100 26" aria-hidden="true"><path d={path} /></svg>;
+}
+
+function ProjectMeter({ total, published }) {
+  return <span className="dashboard-block-meter" aria-label={`${published} published, ${total - published} unpublished`}>
+    {Array.from({ length: total }, (_, index) => <i key={index} className={index < published ? 'is-published' : ''} />)}
+  </span>;
+}
+
+export default function DashboardPage({ data }) {
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
     const timer = window.setInterval(() => setNow(new Date()), 60000);
@@ -29,34 +41,27 @@ export default function DashboardPage({ data, onOpenMessage }) {
   }, []);
   const today = kolkataDateKey(now);
   const profile = data.profile.status === 'ready' ? data.profile.data : {};
-  const readiness = nextStepsChecks(readinessInput(data));
-  const unread = data.inbox.status === 'ready' ? data.inbox.data.filter(message => !message.read).length : 0;
-  const nextKeys = ['profile', 'profileFields', 'resume', 'links', 'projects', 'publishedSkills', 'education', 'publishedEducation', 'publishedCertificates'];
-  const readinessStatus = widgetStatus(data, nextKeys);
-  function scrollTo(id) {
-    return event => {
-      event.preventDefault();
-      document.getElementById(id)?.scrollIntoView({ block: 'start' });
-    };
-  }
+  const lastWeek = data.visitors.status === 'ready' ? lastSevenDays(data.visitors.data.daily, today) : null;
+  const visitorTotal = data.visitors.status === 'ready' ? countValue(data.visitors.data.total) : 0;
+  const unreadMessages = data.inbox.status === 'ready' ? inboxSummary(data.inbox.data || [], now).unread : null;
+  const projects = data.projects.status === 'ready' ? data.projects.data : { total: 0, published: 0, hidden: 0 };
   return <div className="dashboard-page">
-    <DashboardHeader name={profile.name} photo={profile.photo} focusX={profile.focusX} focusY={profile.focusY} now={now} status={data.profile.status} onRetry={() => data.retry(['profile'])} />
-    <section className="dashboard-stats" aria-label="Dashboard statistics">
-      <DashboardKpi data={data} keys={['visitors']} label="Visitors, last 7 days" select={() => formatNumber(lastSevenDays(data.visitors.data.daily, today))}
-        detail={data.visitors.status === 'ready' ? `${formatNumber(countValue(data.visitors.data.total))} all time` : undefined} icon="eye"
-        href="#/dashboard" onClick={scrollTo('dashboard-visitors')} />
-      <DashboardKpi data={data} keys={['inbox']} label="Unread messages" select={() => formatNumber(unread)}
-        detail={unread ? 'Open inbox' : 'All caught up'} detailAction={unread > 0} icon="mail" tone={unread > 0 ? 'warning' : undefined} href="#/messages" />
-      <DashboardKpi data={data} keys={['projects']} label="Published projects" select={() => `${formatNumber(data.projects.data.published)} of ${formatNumber(data.projects.data.total)}`}
-        detail={data.projects.status === 'ready' ? `${formatNumber(data.projects.data.hidden)} hidden` : undefined} icon="folder" href="#/projects" />
-      <DashboardKpi data={data} keys={nextKeys} label="Portfolio readiness" select={() => `${formatNumber(readinessPercent(readiness))}%`}
-        detail={`${formatNumber(readiness.filter(check => check.done === false).length)} steps left`}
-        icon="check" href="#/dashboard" onClick={scrollTo('dashboard-next-steps')} />
+    <DashboardHeader name={profile.name} photo={profile.photo} focusX={profile.focusX} focusY={profile.focusY} now={now} status={data.profile.status}
+      visitorsWeek={lastWeek} unreadMessages={unreadMessages} onRetry={() => data.retry(['profile'])} />
+    <section className="dashboard-stats" aria-label="Portfolio statistics">
+      <DashboardKpi data={data} keys={['visitors']} number="01" label="Visitors, last 7 days" select={() => formatNumber(lastWeek)} icon="eye" href="#/dashboard"
+        detail={data.visitors.status === 'ready' ? `${formatNumber(visitorTotal)} all time` : undefined}>
+        {data.visitors.status !== 'ready' ? <span className="dashboard-kpi-skeleton" aria-hidden="true" /> : <Sparkline points={visitorRange(data.visitors.data.daily || {}, '7', today).points} />}
+      </DashboardKpi>
+      <DashboardKpi data={data} keys={['inbox']} number="02" label="Unread messages" select={() => formatNumber(unreadMessages)} icon="mail" href="#/messages" tone="warning"
+        detail={unreadMessages == null ? undefined : 'Open inbox'} detailAction />
+      <DashboardKpi data={data} keys={['projects']} number="03" label="Published projects" select={() => `${formatNumber(projects.published)} of ${formatNumber(projects.total)}`} icon="folder" href="#/projects"
+        detail={data.projects.status === 'ready' ? `${formatNumber(projects.hidden)} hidden` : undefined}>
+        {data.projects.status === 'ready' ? <ProjectMeter total={projects.total} published={projects.published} /> : <span className="dashboard-kpi-skeleton" aria-hidden="true" />}
+      </DashboardKpi>
     </section>
     <div className="dashboard-layout">
-      <NextStepsCard checks={readiness} status={readinessStatus} onRetry={() => data.retry(nextKeys)} />
       <VisitorsCard state={data.visitors} today={today} onRetry={() => data.retry(['visitors'])} />
-      <InboxCard state={data.inbox} now={now} onOpenMessage={onOpenMessage} onRetry={() => data.retry(['inbox'])} />
       <ContentOverview data={data} />
     </div>
   </div>;

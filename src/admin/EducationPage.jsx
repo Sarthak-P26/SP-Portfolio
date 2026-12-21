@@ -1,5 +1,6 @@
 // Manage college education entries and their optional images.
 import { useEffect, useRef, useState } from 'react';
+import { ArrowDown, ArrowUp } from 'lucide-react';
 import { readPath, writePaths } from '../shared/db.js';
 import { createId } from '../shared/createId.js';
 import { useUnsavedWork } from '../shared/useUnsavedWork.js';
@@ -12,6 +13,7 @@ import TextArea from './components/TextArea.jsx';
 import ImagePicker from './components/ImagePicker.jsx';
 import Toggle from './components/Toggle.jsx';
 import Toast from './components/Toast.jsx';
+import PageHeader from './components/PageHeader.jsx';
 
 function EducationReview({ draft, certificate }) {
   const facts = [
@@ -222,8 +224,8 @@ export default function EducationPage() {
       });
   }
   return <section className="education-page">
-    <div className="section-heading"><div><h1>Education</h1><p>Manage your academic background.</p></div>
-      <button type="button" disabled={loading || Boolean(error)} onClick={() => setEditor({})}>Add education</button></div>
+    <PageHeader title="Education" subtitle="Manage your academic background."
+      actions={<button type="button" disabled={loading || Boolean(error)} onClick={() => setEditor({})}>Add education</button>} />
     {loading ? <p role="status">Loading education…</p> : error ? <div role="alert"><p>{error}</p>
       <button type="button" onClick={load}>Try again</button></div> : !entries.length ? <p>No education entries yet.</p> :
       <div className="education-list">{entries.map((entry, index) => <div className="education-admin-entry" key={entry.id}>
@@ -233,8 +235,8 @@ export default function EducationPage() {
           <button type="button" disabled={busy} onClick={() => setEditor(entry)}>Edit</button>
           <button type="button" className="secondary-action" disabled={busy} onClick={() => publish(entry)}>{entry.published ? 'Unpublish' : 'Publish'}</button>
           <div className="education-order-actions">
-            <button type="button" className="secondary-action" aria-label={`Move ${entry.college} up`} disabled={busy || index === 0} onClick={() => move(index, -1)}>↑</button>
-            <button type="button" className="secondary-action" aria-label={`Move ${entry.college} down`} disabled={busy || index === entries.length - 1} onClick={() => move(index, 1)}>↓</button>
+            <button type="button" className="secondary-action icon-only-button" aria-label={`Move ${entry.college} up`} title="Move up" disabled={busy || index === 0} onClick={() => move(index, -1)}><ArrowUp aria-hidden="true" /></button>
+            <button type="button" className="secondary-action icon-only-button" aria-label={`Move ${entry.college} down`} title="Move down" disabled={busy || index === entries.length - 1} onClick={() => move(index, 1)}><ArrowDown aria-hidden="true" /></button>
           </div>
           <button type="button" className="danger-button" disabled={busy} onClick={() => setDeleting(entry)}>Delete</button>
         </div>

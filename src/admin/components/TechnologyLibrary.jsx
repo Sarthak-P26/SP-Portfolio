@@ -8,6 +8,7 @@ import CustomIconPicker from './CustomIconPicker.jsx';
 import Modal from './Modal.jsx';
 import ConfirmDialog from './ConfirmDialog.jsx';
 import TextField from './TextField.jsx';
+import SearchField from './SearchField.jsx';
 
 export function libraryOptions(data) {
   return Object.entries(data || {}).filter(([, item]) => item.name?.trim())
@@ -64,7 +65,7 @@ export default function TechnologyLibrary({ onOptionsChange }) {
   return <section className="technology-library">
     <div className="workspace-heading"><div><h2>Technology library</h2><p>Reusable logos for projects and certificates. Library entries do not appear on the portfolio.</p></div>
       <button type="button" disabled={loading} onClick={() => { setError(''); setEditing({ name: '', iconData: '' }); }}>Add technology</button></div>
-    <TextField label="Search library" value={search} onChange={event => setSearch(event.target.value)} />
+    <SearchField label="Search library" value={search} onChange={event => setSearch(event.target.value)} />
     <div className="form-field"><label htmlFor="technology-category">Category</label>
       <select id="technology-category" value={category} onChange={event => setCategory(event.target.value)}>
         {['All', 'Core technologies', ...Object.keys(technologyCatalog), 'Custom'].map(group => <option key={group}>{group}</option>)}

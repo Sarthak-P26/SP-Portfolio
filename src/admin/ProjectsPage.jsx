@@ -1,8 +1,10 @@
 // Lists projects and manages their details, editing and publication status.
 import { useEffect, useRef, useState } from 'react';
+import { ArrowDown, ArrowUp, ExternalLink } from 'lucide-react';
 import { cachedPath, primeProjects, readPath, removePath, writePath, writePaths } from '../shared/db.js';
 import { waitForProjectSave } from './projectSave.js';
 import ProjectForm from './ProjectForm.jsx';
+import SearchField from './components/SearchField.jsx';
 import ConfirmDialog from './components/ConfirmDialog.jsx';
 import Toast from './components/Toast.jsx';
 import ProjectPresentation, { ProjectTechnologies as TechnologyList, ProjectArtwork } from '../shared/ProjectPresentation.jsx';
@@ -11,6 +13,7 @@ import { FaGithub, FaListOl, FaPlus } from 'react-icons/fa';
 import Modal from './components/Modal.jsx';
 import useOverlayHistory from '../shared/useOverlayHistory.js';
 import useFormBack from '../shared/useFormBack.js';
+import PageHeader from './components/PageHeader.jsx';
 
 function projectList(data) {
   const list = Object.entries(data || {}).map(([id, project]) => ({ ...project, id }));
@@ -222,17 +225,14 @@ export default function ProjectsPage({ startAdding, onCountChange, onRecordsChan
   }
 
   return <section className="projects-page">
-    {loading && view !== 'add' ? <p role="status">Loading projects…</p> : loadError && view !== 'add'
-      ? <div role="alert"><p>{loadError}</p><button onClick={loadProjects}>Try again</button></div>
+    {loading && view !== 'add' ? <><PageHeader title="Projects" subtitle="Manage how your projects appear in your portfolio." /><p role="status">Loading projects…</p></> : loadError && view !== 'add'
+      ? <><PageHeader title="Projects" subtitle="Manage how your projects appear in your portfolio." /><div role="alert"><p>{loadError}</p><button onClick={loadProjects}>Try again</button></div></>
       : <>
         {['list', 'details'].includes(view) && <>
-          <div className="workspace-heading">
-            <div><h1>Projects</h1><p>Manage how your projects appear in your portfolio.</p></div>
-            <div className="button-row">
+          <PageHeader title="Projects" subtitle="Manage how your projects appear in your portfolio." actions={<div className="button-row">
               {!!projects.length && !arranging && <button type="button" className="workspace-arrange-button" onClick={startArrange}><FaListOl aria-hidden="true" /> Arrange projects</button>}
               {!arranging && <a className="project-add-link" href="#/add-project"><FaPlus aria-hidden="true" /> Add project</a>}
-            </div>
-          </div>
+            </div>} />
           {arranging ? <section className="arrange-panel">
             <h2>Arrange projects</h2><p>Drag to reorder or choose a position. Saved order also applies to the public portfolio.</p>
             <ol className="arrange-list">{arrangement.map((project, index) => <li key={project.id} draggable={!busy}
@@ -251,16 +251,16 @@ export default function ProjectsPage({ startAdding, onCountChange, onRecordsChan
                   {arrangement.map((_, position) => <option key={position} value={position}>Position {position + 1}</option>)}
                 </select>
                 <button type="button" className="secondary-action" disabled={busy || index === 0}
-                  aria-label={`Move ${project.name} up`} onClick={() => setArrangement(current => moveProject(current, index, -1))}>↑</button>
+                  aria-label={`Move ${project.name} up`} title="Move up" onClick={() => setArrangement(current => moveProject(current, index, -1))}><ArrowUp aria-hidden="true" /></button>
                 <button type="button" className="secondary-action" disabled={busy || index === arrangement.length - 1}
-                  aria-label={`Move ${project.name} down`} onClick={() => setArrangement(current => moveProject(current, index, 1))}>↓</button>
+                  aria-label={`Move ${project.name} down`} title="Move down" onClick={() => setArrangement(current => moveProject(current, index, 1))}><ArrowDown aria-hidden="true" /></button>
               </div>
             </li>)}</ol>
             <div className="button-row"><button type="button" disabled={busy} onClick={saveArrangement}>Save order</button>
               <button type="button" className="secondary-action" disabled={busy} onClick={() => setArranging(false)}>Cancel</button></div>
           </section> : <>
           {!!projects.length && <div className="project-list-filters">
-            <label>Search projects<input type="search" value={search} placeholder="Name or technology" onChange={event => setSearch(event.target.value)} /></label>
+            <SearchField label="Search projects" value={search} placeholder="Name or technology" onChange={event => setSearch(event.target.value)} />
           </div>}
           {!!projects.length && <div className="visibility-tabs" aria-label="Filter by visibility">
             {[['all', 'All'], ['admin', 'Admin only'], ['listed', 'Published'], ['featured', 'Featured']].map(([value, label]) =>
@@ -285,7 +285,7 @@ export default function ProjectsPage({ startAdding, onCountChange, onRecordsChan
               <div className="workspace-card-footer">
                 <button type="button" className="secondary-action" onClick={() => { setSelectedId(project.id); setView('details'); }}>View details</button>
                 {project.sourceUrl && <a className="workspace-github-link" href={project.sourceUrl} target="_blank" rel="noreferrer"
-                  aria-label={`See ${project.name} code on GitHub`}><FaGithub aria-hidden="true" /> See code on GitHub <span aria-hidden="true">↗</span></a>}
+                  aria-label={`See ${project.name} code on GitHub`}><FaGithub aria-hidden="true" /> See code on GitHub <ExternalLink aria-hidden="true" /></a>}
               </div>
             </article>)}</div>}
           </>}
@@ -304,15 +304,15 @@ export default function ProjectsPage({ startAdding, onCountChange, onRecordsChan
               </div>
               <div className="project-preview-buttons">
                 <button type="button" disabled={busy} onClick={() => editProject(selected, 'details')}>Edit project</button>
-                {selected.sourceUrl && <a className="preview-source-link" href={selected.sourceUrl} target="_blank" rel="noreferrer"><FaGithub aria-hidden="true" /> Source code ↗</a>}
-                {selected.demoUrl && <a className="preview-source-link" href={selected.demoUrl} target="_blank" rel="noreferrer">Live demo ↗</a>}
+                {selected.sourceUrl && <a className="preview-source-link" href={selected.sourceUrl} target="_blank" rel="noreferrer"><FaGithub aria-hidden="true" /> Source code <ExternalLink aria-hidden="true" /></a>}
+                {selected.demoUrl && <a className="preview-source-link" href={selected.demoUrl} target="_blank" rel="noreferrer">Live demo <ExternalLink aria-hidden="true" /></a>}
                 <button type="button" className="danger-button" disabled={busy} onClick={() => setDeleteId(selected.id)}>Delete</button>
               </div>
             </div>
           </ProjectPresentation>
         </Modal>}
         {(view === 'add' || (view === 'edit' && selected)) && <div className="project-editor-page" {...addFormBack}>
-          <h1>{view === 'edit' ? 'Edit project' : 'Add project'}</h1>
+          <PageHeader title={view === 'edit' ? 'Edit project' : 'Add project'} />
           <ProjectForm key={view === 'edit' ? selectedId : 'new'} project={view === 'edit' ? selected : null}
             onSave={saveProject} busy={busy}
             onCancel={() => view === 'edit' ? setView(editOrigin) : backToList()} />

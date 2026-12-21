@@ -1,5 +1,6 @@
 // Search saved skills and built-in technologies with reusable selection chips.
 import { useState } from 'react';
+import { X } from 'lucide-react';
 import { technologyLogos, TechnologyIcon } from '../../shared/technologies.jsx';
 
 export function technologyOptions(saved = []) {
@@ -54,7 +55,7 @@ export function TechnologyPicker({ label = 'Related skills', options, selected =
       const item = technologyChoice(key, options);
       return <span className="technology-picker-chip" key={key}>
         {item ? <><TechnologyIcon name={item.name} iconData={item.iconData} />{item.name}</> : 'Removed skill'}
-        <button type="button" aria-label={`Remove ${item?.name || 'skill'}`} onClick={() => onChange(selected.filter(value => value !== key))}>×</button>
+        <button type="button" className="icon-only-button" aria-label={`Remove ${item?.name || 'skill'}`} title={`Remove ${item?.name || 'skill'}`} onClick={() => onChange(selected.filter(value => value !== key))}><X aria-hidden="true" /></button>
       </span>;
     })}</div>
     {error && <small className="field-error">{error}</small>}

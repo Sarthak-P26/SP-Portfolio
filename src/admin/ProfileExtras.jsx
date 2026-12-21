@@ -1,4 +1,5 @@
 import React, { useLayoutEffect, useRef, useState } from 'react';
+import { X } from 'lucide-react';
 import { Button, Chip } from './dashboard/primitives.jsx';
 import { wordCount } from './formValues.js';
 
@@ -34,7 +35,7 @@ export function RoleChips({ roles, onChange }) {
   }
   return <div className="form-field"><label htmlFor="desired-role">Roles I'm looking for (optional)</label>
     <div className="about-role-list">{roles.map(role => <Chip key={role}>{role}
-      <button type="button" aria-label={`Remove ${role}`} onClick={() => onChange(roles.filter(item => item !== role))}>×</button>
+      <button type="button" className="icon-only-button" aria-label={`Remove ${role}`} title={`Remove ${role}`} onClick={() => onChange(roles.filter(item => item !== role))}><X aria-hidden="true" /></button>
     </Chip>)}</div>
     <div className="about-role-list"><input id="desired-role" value={draft} maxLength={40} disabled={roles.length >= 5}
       onChange={event => setDraft(event.target.value)} onKeyDown={event => {

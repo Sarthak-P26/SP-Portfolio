@@ -1,5 +1,19 @@
 # Project Progress
 
+## Admin redesign Stage 4: Dashboard
+- Rebuilt the hero with the 72px profile image, date/greeting, Open site and Add actions, LIVE marker, one-time typed greeting, dot grid, drifting nodes, cursor links and scan line. Canvas drawing pauses when hidden/off-screen and uses a smaller phone node count; reduced motion gets a still frame.
+- Added the four stat treatments (seven-day sparkline/all-time count, unread attention, published/hidden block meter, readiness tick ring), numbered labels, responsive 12-column/2-column/phone layout, and the brief’s Visitors → Next steps → Inbox → Content phone order.
+- Replaced the bar chart with a smooth SVG area chart using the existing visitor ranges, summary values, range/year controls, New comparison, empty state, retry and pointer/keyboard inspection. Existing data hooks and Firebase reads were left intact.
+- `npm test` passed (109/109); `npm run build` passed with the existing >500 kB chunk warning. Phone appearance and chart interaction were not inspected in a browser.
+- Follow-up: fixed a `VisitorArea` temporal-dead-zone crash by defining its future-month predicate before filtering the chart points. Tests and build pass again. Browser screenshot verification hit the saved localhost permission denial.
+- UI follow-up from supplied light/dark and phone screenshots: removed the KPI subgrid that overlapped readiness text and ring; corrected dark-mode button text/icon inheritance; restored the theme switch and Log out button at phone widths; enlarged mobile SVG month labels. Tests (109/109), build and diff check pass. A refreshed browser screenshot remains blocked by the saved localhost permission.
+- Dashboard consistency pass: narrowed primary-button hover rules so secondary, ghost and icon controls retain their own states; added the same accent-border/lift treatment to Dashboard cards; reset touch-only hover transforms; added Visitors chart y-axis scale labels and tuned mobile label sizing. Tests (109/109), build and diff check pass. Screenshot inspection is still blocked by the saved localhost permission.
+
+## Admin redesign Stage 3: app shell
+- Added the SP admin brand, Lucide navigation icons, accent-soft active links with a sliding 3px marker, and a mono current-section breadcrumb. Preserved all navigation entries, count badges, both logout buttons, theme switch, message count and new-message preview behavior.
+- Applied the shared PageHeader to Dashboard, Projects, Skills, Education, Certificates, Messages and About & Links, including loading/error/editor states where applicable. Added a 200ms fade-and-rise page transition and retained the mobile drawer, Dashboard fresh-sign-in route and fixed About & Links tabs.
+- `npm test` passed (109/109); `npm run build` passed with the known >500 kB chunk warning. The browser origin permission blocked a visual check at 320px, so mobile appearance remains unverified.
+
 ## About & Links master polish
 - Refined tab, button, switch and option states; centered the wider layout and added dirty footers and responsive drop zones.
 - Resume Save now requires a valid changed link or PDF edit. Existing save and processing paths remain unchanged.
@@ -346,3 +360,118 @@ Run npm test and npm run build. Check both entries with npm run preview. Use npm
 ## About & Links resume display
 - Removed photo Inspect. The active resume shows Link or PDF with Preview; other saved sources remain accessible.
 - Tests and build pass with the known chunk warning. Visual behavior not verified. No commit made.
+
+## Vermilion Lab Stage 0
+- Saved the design brief verbatim in `DESIGN_BRIEF.md`, added `FEATURE_INVENTORY.md`, and recorded the code audit and baseline in `STAGE_0_AUDIT.md`.
+- Baseline: 109 tests passed and the production build passed; the largest JS chunk was 510.40 kB (127.28 kB gzip).
+
+## Vermilion Lab Stage 1 — Foundation
+- Added central light/dark design tokens, local fonts, theme boot and persistence, and base admin styles.
+- Tests: 109 passed. Build passed; Vite’s >500 kB chunk warning remained.
+
+## Vermilion Lab Stage 2 — Shared components
+- Added Button, Badge, SearchField and PageHeader primitives plus shared styles for controls, cards, badges, menus, overlays, empty states and skeletons.
+- Migrated admin search fields and replaced visible admin glyph controls with Lucide icons. Expanded `#/demo` with interactive light and dark examples.
+- Tests: 109 passed. Build passed; largest JS chunk is 513.72 kB (128.67 kB gzip), with Vite’s chunk warning.
+- Browser visual/320 px verification remains pending: the localhost origin approval gate declined access. No commit made.
+
+## Dev server troubleshooting
+- `ProjectsPage.jsx` transforms successfully through Vite. The long-running dev server had been started before the recent dependency/component changes; restarted it cleanly on port 5173 to clear stale Vite module state. Port 5173 is listening again. Reload the current admin tab to clear the ErrorBoundary screen.
+
+## Dashboard visual refinement
+- Adapted the user's preferred reference hierarchy: three compact KPI tiles, then the Visitors area chart paired with a dedicated readiness ring, followed by Next steps, Inbox pulse and Content overview. Existing dashboard counts, data sources, actions and date ranges remain in use.
+- Calmed the hero network and kept the scan line in the artwork area; improved chart scale legibility and adjusted the desktop breakpoint so the 12-column arrangement only appears when the content area has room. Touch hover feedback is neutralized to avoid sticky states.
+- Tests passed (109/109), production build passed, and `git diff --check` is clean. The build still reports the known >500 kB chunk warning (largest JS chunk 513.72 kB, 128.67 kB gzip). Browser inspection remains blocked by the saved localhost permission, so this visual pass is based on source review and the user's screenshots.
+
+## Dashboard phone and chart follow-up
+- Applied the latest screenshots: phone KPI tiles now form one compact column, the readiness ring shares its card row with the label, and chart axis labels have more legible sizing and spacing. The hero network is clipped to the right side so it stays clear of greeting text.
+- Changed the Visitors graph from a smoothed curve to direct segments through the actual daily/monthly values and made nonzero datapoints more visible. Increased space between the zero-axis marker and date labels. Changed the checklist CTA from “Fix” to “Improve”.
+- `npm test` passed (109/109), `npm run build` passed, and `git diff --check` passed. The known >500 kB JS chunk warning remains. No live browser screenshot could be taken because localhost origin access remains blocked.
+
+## Dashboard metrics and chart layout
+- Rebuilt the summary around Total projects, Active projects, Inactive projects, Total visitors and Certificates (published count and total). Removed the Dashboard-only Inbox pulse, Next steps and Portfolio readiness cards plus the hero Open site/Add shortcuts. Kept the sidebar routes, top-bar message notification, Content overview and current Visitor range controls.
+- Expanded Visitor analytics into the main full-width chart. The SVG now measures its responsive container so plotting area and tick text fill desktop and phone sizes without making labels tiny. Daily/monthly Firebase data and its totals remain the source; removed only Dashboard reads that served the removed readiness card.
+- `npm test` passed (109/109), `npm run build` passed, and `git diff --check` passed. The known >500 kB JS chunk warning remains. No live browser screenshot could be taken because localhost origin access remains blocked; the layout changes use the screenshots supplied in this request.
+
+## Dashboard and phone drawer refinement
+- Returned the summary to one tile per content type: Projects shows published of total plus unpublished count, Total visitors keeps its all-time and weekly values, and Certificates shows published of total. Removed the split active/inactive project tiles.
+- Increased visitor chart height, moved date labels clear of the lower SVG edge, and applied explicit theme-aware label colors. Phone range controls now fill the card width with 44px targets; visitor summary labels can wrap instead of being clipped. Phone KPI tiles use a balanced two-column layout with the third tile spanning both columns.
+- The phone drawer now has its own accessible theme switch, inactive navigation text uses the normal text color, and the backdrop has explicit neutral styling so button hover rules cannot turn it into an accent panel.
+- `npm test` passed (109/109), `npm run build` passed, and `git diff --check` passed. The existing build chunk warning remains (513.72 kB). Localhost screenshot inspection is still blocked by saved browser permission, so this pass follows the screenshots supplied by the user.
+
+## Visitor axis and mobile drawer correction
+- Replaced the SVG x-axis captions with a dedicated HTML label row positioned under the chart, so daily weekdays and monthly labels remain full-size, readable and outside the plot clipping area. Added a render test covering the 7-day and year labels.
+- Made the phone drawer backdrop an explicit full-screen translucent black layer with protected background styling. The existing drawer header theme switch stays visible beside Close while the drawer is open; the top-bar switch remains visible when the drawer is closed.
+- `npm test` passed (110/110), `npm run build` passed, and `git diff --check` passed. Build still carries the known 513.72 kB chunk warning. Live screenshot verification remains blocked by the saved localhost browser permission.
+
+## Drawer focus and click fix
+- The supplied console screenshot showed the backdrop button kept keyboard focus as it switched to `aria-hidden`, and could continue intercepting input. The close handler now blurs it before hiding; after drawer close, focus returns to the menu button (or exits the drawer to that control after nav selection).
+- `npm test` passed (110/110), production build passed, and `git diff --check` passed.
+
+## Desktop overlay correction
+- The latest screenshot exposed a desktop regression: the drawer backdrop had been forced visible at all viewport widths. It is now hidden by default and only displayed under the existing 700px phone breakpoint, restoring laptop page clicks and brightness.
+- `npm test` passed (110/110), production build passed, and `git diff --check` passed.
+
+## Final Dashboard chart review
+- Replaced the shaded visitor area with a plain line graph and kept discrete point markers, date/month labels, visitor-number y-axis ticks, hover/focus inspection and the adjacent total/comparison/best-day metrics. This makes the daily/monthly counts easier to read without implying continuous area volume.
+- Checked dashboard render states: project/certificate counts, visitor loading/error/empty states, retry behavior and content overview are covered; added line-chart output assertions for readable date labels and removal of area fill.
+- `npm test` passed (110/110), production build passed, and `git diff --check` passed. Live viewport interaction is not captured in this run because the local browser permission remains blocked.
+
+## Visitor chart reference styling
+- Tuned the line graph toward the supplied analytics reference with stronger horizontal scale guides and outlined data points. Kept actual daily/monthly values and the existing 7-day/30-day/year controls. Month labels are reduced to spaced quarter markers on narrow screens to avoid collisions.
+- No hourly visit records exist in the current data source, so the chart remains truthful to the daily/monthly buckets rather than fabricating 24 hourly values. `npm test` passed (110/110), build passed, and diff check passed.
+
+## Hero and spacing refinement
+- Replaced random threshold-connected hero points with a deterministic constellation, subtle small-range drift, restrained pulse rings and a slow scan; phone uses a compact node map. Removed pointer-follow connections that made the artwork jump around. Animation still pauses for reduced motion, hidden tabs and offscreen hero.
+- The header now pairs a “WELCOME BACK / LIVE” kicker with the session-typed greeting, a single highlight sweep and a restrained blinking accent caret. Standardized major Dashboard section gaps on phone and desktop.
+- `npm test` passed (110/110), production build passed, and `git diff --check` passed.
+
+## Hero network interaction refinement
+- Expanded the network across the full hero instead of clipping it to the right side. The mesh now rotates slowly, drifts visibly, reshapes its proximity links, and pulls nearby points toward the pointer with a soft local glow. The phone keeps a smaller node set; reduced-motion/offscreen/hidden-tab handling remains.
+- Changed the greeting to the mono face from the supplied visual reference and kept the typed-once entrance and accent caret. The network canvas remains behind the header text and controls.
+- `npm test` passed (110/110), production build passed, and `git diff --check` passed.
+
+## Reference dashboard structure pass
+- Reorganized the Dashboard to the supplied reference: hero includes date plus visitor/unread summary; three KPI cards show seven-day visitors, unread messages and published projects; the visitor chart spans the full content width after removing the readiness ring; Content overview and Inbox pulse sit side by side on larger screens and stack on phones.
+- Restored the chart’s subtle gradient under the line while keeping direct daily/monthly points, count ticks, range filters and date labels. Content Overview now shows published of total for Projects, Skills, Certificates and Education, retaining certificate totals without a separate redundant KPI.
+- Inbox preview actions still call the existing message opener and focus behavior. Test suite passed (110/110), production build passed, and `git diff --check` passed.
+
+## Final Dashboard simplification from supplied visual reference
+- Treated the supplied Claude HTML as a visual reference only; no HTML/CSS from it was installed or used in the app. Removed Inbox pulse from the Dashboard at the user's request while keeping unread counts in the KPI, hero summary and existing top-bar bell.
+- Content Overview now uses the full lower row and reports each content category as published of total. The Visitors chart remains full width, with a subtle fill, visible axes/labels and real daily/monthly data.
+- `npm test` passed (110/110), build passed, and diff check passed.
+
+## Dashboard top section and network polish
+- Removed the hero date to open space around the greeting and kept a short visitors-this-week / unread-messages summary. The greeting uses the mono face and typed-once caret treatment.
+- Increased the hero mesh to 34 desktop dots and 18 phone dots, tightened the background dot grid, rotated and drifted the network, and added visible tethers from up to seven nearby nodes to the live pointer. Pointer tracking is attached to the full hero surface so it works over copy as well as open background.
+- Removed Inbox pulse again per the latest request; Content overview gets the full lower row. Empty visitor data now renders a truthful zero line and dates instead of a decorative sample curve.
+- `npm test` passed (110/110), production build passed, and `git diff --check` passed.
+
+## Hero visibility and phone-fit refinement
+- Brightened network nodes and links, increased grid-dot size/contrast, and moved the mesh to the open right side so the greeting remains clear on the left. Rotation stays centered on the right-side mesh; vertical drift is more visible and pointer tethers remain active across the hero.
+- Increased the greeting size to 2rem on wide screens and a fluid, phone-safe size on mobile. Raised phone hero minimum height and simplified its subtitle to visitor/unread counts only (no date).
+- `npm test` passed (110/110), production build passed, and `git diff --check` passed.
+
+## Dashboard hero rebuild
+- Removed the dense, pointer-tethered network canvas and replaced it with a restrained orbit illustration: three thin orbital paths, three satellites and a subtle center glow. Kept only small pointer parallax on desktop; the orbit artwork is hidden on phones so the greeting and counts stay clear.
+- Changed the phone statistics from cramped two-column tiles to compact full-width rows, with values aligned consistently and supporting details below.
+- Added a render assertion for the new hero and removed canvas markup. The new artwork remains decorative and respects reduced-motion settings.
+- Verification: `npm test` passed (110/110), `npm run build` passed, and `git diff --check` passed. A live screenshot check was blocked by the browser's saved local-origin permission policy.
+
+## Final follow-up verification
+- Re-audited dashboard source for phone layout, theme control placement, chart data/labels and reduced-motion handling; no additional source change was needed after the hero rebuild.
+- Final run: `npm test` passed (110/110), `npm run build` passed, and `git diff --check` passed. Vite still reports one existing minified chunk at 513.72 kB, just above its 500 kB advisory threshold.
+- Browser screenshot review remains unavailable because the saved local-origin permission denies `localhost:5173`.
+
+## Laptop dashboard scale refinement
+- Increased the wide-screen hero height and profile image, enlarged the greeting and summary text, and let the orbital illustration use the full hero width so the header makes better use of the laptop canvas. Kept smaller hero sizing and summary text on phones.
+- Final checks after this pass: `npm test` passed (110/110), `npm run build` passed, and `git diff --check` passed. Vite still reports the 513.72 kB chunk advisory; live screenshot validation remains blocked by the saved localhost permission.
+
+## Pointer-connected hero reference pass
+- Replaced the orbital motif with a sparse right-side dot network over a fine grid and soft vertical accent wash, closer to the supplied reference. Pointer movement in the network zone draws tethers to up to four nearby dots; mobile keeps a low-contrast version behind the text.
+- Fixed the first-visit greeting animation so the typed text starts empty and builds to the current user's greeting without flashing the full line first.
+- Verification: 110/110 tests passed, production build passed, and `git diff --check` passed. Browser live screenshot remains unavailable under the saved localhost permission policy.
+
+## Fluid desktop network refinement
+- Increased desktop network density while keeping phone node/link count lower through responsive visibility classes. Added a colored traveling trace across the network and retained direct pointer-to-nearby-node tethers; reduced-motion users receive a stable trace.
+- `npm test` passed (110/110), `npm run build` passed, and `git diff --check` passed. The production build continues to show the 513.72 kB chunk-size advisory.

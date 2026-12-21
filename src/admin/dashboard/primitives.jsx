@@ -9,18 +9,19 @@ export function Card({ as: Element = 'div', className = '', children, ...props }
   return <Element className={`dashboard-ui-card ${className}`} {...props}>{children}</Element>;
 }
 
-export function SectionHeader({ title, description, action }) {
+export function SectionHeader({ title, description, action, number }) {
   return <div className="dashboard-ui-section-header">
-    <div><h2>{title}</h2>{description && <p>{description}</p>}</div>{action}
+    <div>{number && <span className="dashboard-section-number">{number} / {title}</span>}<h2>{title}</h2>{description && <p>{description}</p>}</div>{action}
   </div>;
 }
 
-export function KpiCard({ label, value, detail, detailAction = false, href, icon, tone, onClick }) {
+export function KpiCard({ label, value, detail, detailAction = false, href, icon, tone, onClick, children, number, className = '' }) {
   const Element = href ? 'a' : 'div';
-  return <Element className={`dashboard-ui-kpi${tone ? ` is-${tone}` : ''}`} href={href} onClick={onClick}>
-    <div className="dashboard-ui-kpi-label">{icon && <Icon name={icon} />}{label}</div>
-    <strong className="dashboard-ui-figure">{value}</strong>
-    <div className={`dashboard-kpi-detail${detailAction ? ' is-action' : ''}`}>{detail}{detailAction && <Icon name="arrow-right" />}</div>
+  return <Element className={`dashboard-ui-kpi${tone ? ` is-${tone}` : ''}${className ? ` ${className}` : ''}`} href={href} onClick={onClick}>
+    <div className="dashboard-ui-kpi-label">{number && <span className="dashboard-kpi-number">{number} /</span>}{icon && <Icon name={icon} />}{label}</div>
+    {value !== undefined && value !== null && <strong className="dashboard-ui-figure">{value}</strong>}
+    {detail !== undefined && detail !== null && <div className={`dashboard-kpi-detail${detailAction ? ' is-action' : ''}`}>{detail}{detailAction && <Icon name="arrow-right" />}</div>}
+    {children}
   </Element>;
 }
 

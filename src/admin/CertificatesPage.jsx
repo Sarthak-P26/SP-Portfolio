@@ -1,5 +1,7 @@
 // Manage certificate information and its separately stored artwork.
 import { useEffect, useRef, useState } from 'react';
+import { ArrowDown, ArrowLeft, ArrowUp } from 'lucide-react';
+import SearchField from './components/SearchField.jsx';
 import { FaCertificate, FaCheck, FaCopy, FaExternalLinkAlt, FaListOl, FaPlus } from 'react-icons/fa';
 import { readPath, writePaths } from '../shared/db.js';
 import { createId } from '../shared/createId.js';
@@ -17,6 +19,7 @@ import Toggle from './components/Toggle.jsx';
 import Toast from './components/Toast.jsx';
 import { TechnologyPicker, technologyOptions, technologyChoice } from './components/TechnologyPicker.jsx';
 import { libraryOptions } from './components/TechnologyLibrary.jsx';
+import PageHeader from './components/PageHeader.jsx';
 
 function MonthField({ label, value, onChange, error }) {
   const [year, setYear] = useState(() => (value || '').split('-')[0] || '');
@@ -103,8 +106,7 @@ function CertificateEditor({ entry, skills, onClose, onSave, busy, saveError, on
   }
   const image = 'image' in media ? media.image : savedImage;
   return <section className="certificate-editor">
-    <button type="button" className="secondary-action" onClick={close}>← Back to certificates</button>
-    <h1>{entry ? 'Edit certificate' : 'Add certificate'}</h1>
+    <PageHeader title={entry ? 'Edit certificate' : 'Add certificate'} actions={<button type="button" className="secondary-action" onClick={close}><ArrowLeft aria-hidden="true" /> Back to certificates</button>} />
     <form ref={form} onSubmit={submit} noValidate>
       <fieldset disabled={busy} className="education-fields">
         <section className="education-form-section">
@@ -330,11 +332,10 @@ export default function CertificatesPage({ startAdding, onCountChange, onDirtyCh
   return <section className="certificates-page">
     {editor ? <CertificateEditor entry={editor.id ? editor : null} skills={skills} busy={busy} saveError={saveError} onDirtyChange={onDirtyChange}
       onClose={() => { setEditor(null); setSaveError(''); if (startAdding) window.location.hash = '/certificates'; }} onSave={save} /> : <>
-      <div className="workspace-heading"><div><h1>Certificates</h1><p>Manage credentials and the skills they demonstrate.</p></div>
-        <div className="button-row">
+      <PageHeader title="Certificates" subtitle="Manage credentials and the skills they demonstrate." actions={<div className="button-row">
           {!!entries.length && !arrangement && <button type="button" className="workspace-arrange-button" onClick={() => setArrangement([...entries])}><FaListOl aria-hidden="true" /> Arrange certificates</button>}
           {!arrangement && <button type="button" className="project-add-link" disabled={loading || Boolean(error)} onClick={() => { setSaveError(''); setEditor({}); }}><FaPlus aria-hidden="true" /> Add certificate</button>}
-        </div></div>
+        </div>} />
       {loading ? <p role="status">Loading certificates…</p> : error ? <div role="alert"><p>{error}</p><button onClick={load}>Try again</button></div> : <>
         {arrangement ? <section className="arrange-panel">
           <h2>Arrange certificates</h2><p>Drag to reorder or choose a position. Save to apply the order.</p>
@@ -347,14 +348,14 @@ export default function CertificatesPage({ startAdding, onCountChange, onDirtyCh
             <div className="button-row"><select aria-label={`Position for ${entry.name}`} value={index} onChange={event => moveArrangement(index, Number(event.target.value))}>
               {arrangement.map((_, position) => <option key={position} value={position}>{position + 1}</option>)}
             </select>
-            <button type="button" className="secondary-action" disabled={index === 0} aria-label="Move up" onClick={() => moveArrangement(index, index - 1)}>↑</button>
-            <button type="button" className="secondary-action" disabled={index === arrangement.length - 1} aria-label="Move down" onClick={() => moveArrangement(index, index + 1)}>↓</button></div>
+            <button type="button" className="secondary-action icon-only-button" disabled={index === 0} aria-label="Move up" title="Move up" onClick={() => moveArrangement(index, index - 1)}><ArrowUp aria-hidden="true" /></button>
+            <button type="button" className="secondary-action icon-only-button" disabled={index === arrangement.length - 1} aria-label="Move down" title="Move down" onClick={() => moveArrangement(index, index + 1)}><ArrowDown aria-hidden="true" /></button></div>
           </li>)}</ol>
           <div className="button-row"><button type="button" disabled={busy} onClick={saveArrangement}>Save order</button>
             <button type="button" className="secondary-action" disabled={busy} onClick={() => setArrangement(null)}>Cancel</button></div>
         </section> : <>
         {!!entries.length && <div className="project-list-filters">
-          <label>Search certificates<input type="search" placeholder="Name, issuer or skill" value={search} onChange={event => setSearch(event.target.value)} /></label>
+          <SearchField label="Search certificates" placeholder="Name, issuer or skill" value={search} onChange={event => setSearch(event.target.value)} />
         </div>}
         {!!entries.length && <div className="visibility-tabs" aria-label="Filter by visibility">
           {[['all', 'All'], ['hidden', 'Admin only'], ['published', 'Published']].map(([value, label]) =>

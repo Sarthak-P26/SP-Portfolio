@@ -7,7 +7,7 @@ import { inboxSummary, relativeMessageTime } from './overviewHelpers.js';
 export default function InboxCard({ state, now, onOpenMessage, onRetry }) {
   const summary = state.status === 'ready' ? inboxSummary(state.data, now) : null;
   return <Card as="section" id="dashboard-inbox" className="dashboard-slot is-inbox">
-    <SectionHeader title="Inbox" action={<div className="dashboard-inbox-actions">
+    <SectionHeader number="07" title="Inbox pulse" action={<div className="dashboard-inbox-actions">
       {summary && <Chip tone={summary.unread ? 'warning' : 'neutral'}>{formatNumber(summary.unread)} unread</Chip>}
       <Button href="#/messages" variant="ghost">Open inbox<Icon name="arrow-right" /></Button>
     </div>} />

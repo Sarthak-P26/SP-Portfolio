@@ -3,7 +3,7 @@ import { Card, Chip, EmptyState, IconButton, SectionHeader, SegmentedControl } f
 import WidgetFeedback from './WidgetFeedback.jsx';
 import { formatNumber } from './widgetState.js';
 import { formatVisitDate, visitorRange } from './visitorAnalytics.js';
-import VisitorBars from './VisitorBars.jsx';
+import VisitorArea from './VisitorArea.jsx';
 
 const periods = [{ value: '7', label: '7 days' }, { value: '30', label: '30 days' }, { value: 'year', label: 'Year' }];
 
@@ -16,7 +16,7 @@ export default function VisitorsCard({ state, today, onRetry }) {
   const rangeLabel = period === 'year' ? year : `the last ${period} days`;
   const summary = `${formatNumber(range.total)} visits in ${rangeLabel}, ${range.best ? `best day ${formatVisitDate(range.best.date)} with ${formatNumber(range.best.value)}` : 'no best day yet'}`;
   return <Card as="section" id="dashboard-visitors" className="dashboard-slot is-visitors dashboard-visitors-card">
-    <SectionHeader title="Visitors" action={<div className="dashboard-visitor-controls">
+    <SectionHeader number="04" title="Visitors" action={<div className="dashboard-visitor-controls">
       <SegmentedControl label="Visitor period" value={period} options={periods} onChange={setPeriod} />
       {period === 'year' && <div className="dashboard-year-control">
       <IconButton icon="chevron" label="Previous year" className="dashboard-year-back" disabled={Number(year) <= 1}
@@ -29,14 +29,14 @@ export default function VisitorsCard({ state, today, onRetry }) {
     {state.status !== 'ready' ? <WidgetFeedback status={state.status} label="visitor analytics" onRetry={onRetry} /> :
       !state.data.total ? <>
         <EmptyState icon="eye" title="No visits yet." hint="Visits to your public site appear here. Admin and localhost visits are not counted." />
-        <VisitorBars points={[]} period={period} sample />
+        <VisitorArea points={range.points} period={period} today={today} summary={summary} />
       </> : <>
         <dl className="dashboard-visitor-metrics">
           <div><dt>Total</dt><dd>{formatNumber(range.total)}</dd></div>
           <div><dt>vs previous</dt><dd><Chip tone={range.comparison.tone}>{range.comparison.label}</Chip></dd></div>
           <div><dt>Best day</dt><dd title={bestLabel}>{bestLabel}</dd></div>
         </dl>
-        <VisitorBars key={`${period}-${year}-${today}`} points={range.points} period={period} today={today} summary={summary} />
+        <VisitorArea key={`${period}-${year}-${today}`} points={range.points} period={period} today={today} summary={summary} />
       </>}
   </Card>;
 }

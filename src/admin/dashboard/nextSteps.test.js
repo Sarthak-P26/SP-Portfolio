@@ -23,7 +23,7 @@ test('unfinished counts say needed and offer the appropriate action', () => {
   assert.equal(checks.find(check => check.id === 'projects').hint, '2 of 3 needed. Publish 1 hidden project.');
   assert.equal(checks.find(check => check.id === 'projects').action, 'Publish');
   assert.equal(checks.find(check => check.id === 'skills').action, 'Add');
-  assert.equal(checks.find(check => check.id === 'sources').action, 'Fix');
+  assert.equal(checks.find(check => check.id === 'sources').action, 'Improve');
   assert.equal(readinessPercent(checks), 70);
 });
 

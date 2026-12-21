@@ -13,6 +13,7 @@ import ImagePicker from './components/ImagePicker.jsx';
 import Modal from './components/Modal.jsx';
 import ConfirmDialog from './components/ConfirmDialog.jsx';
 import CustomIconPicker from './components/CustomIconPicker.jsx';
+import PageHeader from './components/PageHeader.jsx';
 import LinkIcon from './components/LinkIcon.jsx';
 import ResumeSection from './ResumeSection.jsx';
 import AboutTabs, { AboutSection } from './AboutSections.jsx';
@@ -240,11 +241,11 @@ export default function AboutPage() {
     } finally { setLinkSaving(false); }
   }
 
-  if (loading) return <section className="about-workspace"><h1>About &amp; Links</h1><Skeleton variant="block" label="Loading About and Links" /></section>;
-  if (loadError) return <section className="about-workspace"><h1>About &amp; Links</h1><EmptyState icon="alert" title="Could not load this page."
+  if (loading) return <section className="about-workspace"><PageHeader title="About & Links" subtitle="This is what visitors see on your portfolio." /><Skeleton variant="block" label="Loading About and Links" /></section>;
+  if (loadError) return <section className="about-workspace"><PageHeader title="About & Links" subtitle="This is what visitors see on your portfolio." /><EmptyState icon="alert" title="Could not load this page."
     hint="Check your connection and try again." action={<Button onClick={() => { setLoading(true); setLoadAttempt(value => value + 1); }}>Retry</Button>} /></section>;
   return <section className="profile-editor about-workspace">
-    <header className="about-heading"><h1>About &amp; Links</h1><p>This is what visitors see on your portfolio.</p></header>
+    <PageHeader className="about-heading" title="About & Links" subtitle="This is what visitors see on your portfolio." />
     <AboutTabs>
     <AboutSection id="about-profile" title="Profile" help="Edit your public introduction." dirty={dirty} saving={saving} error={Object.values(errors).some(Boolean)}>
     <form noValidate onSubmit={saveProfile} {...formBack}>

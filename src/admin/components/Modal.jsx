@@ -1,5 +1,6 @@
 // Reusable dialog with Escape, backdrop, scroll locking, and internal scrolling.
 import { useEffect, useRef } from 'react';
+import { X } from 'lucide-react';
 import useOverlayHistory from '../../shared/useOverlayHistory.js';
 import { lockDocumentScroll } from '../../shared/documentScrollLock.js';
 const openDialogs = [];
@@ -40,5 +41,5 @@ export default function Modal({ title, onClose, children, className = '', histor
       }
     };
   }, []);
-  return <div className="modal-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}><section ref={panel} className={`modal-panel ${className}`} role="dialog" aria-modal="true" aria-label={title}><header className="modal-header"><h2>{title}</h2><button type="button" className="icon-button" aria-label="Close dialog" onClick={onClose}>×</button></header><div className="modal-content" tabIndex={className === 'education-editor' ? 0 : undefined}>{children}</div></section></div>;
+  return <div className="modal-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}><section ref={panel} className={`modal-panel ${className}`} role="dialog" aria-modal="true" aria-label={title}><header className="modal-header"><h2>{title}</h2><button type="button" className="icon-button" aria-label="Close dialog" onClick={onClose}><X aria-hidden="true" /></button></header><div className="modal-content" tabIndex={className === 'education-editor' ? 0 : undefined}>{children}</div></section></div>;
 }

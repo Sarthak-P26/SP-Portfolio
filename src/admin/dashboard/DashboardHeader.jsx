@@ -1,12 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Button, Icon, Skeleton } from './primitives.jsx';
+import { Button, Skeleton } from './primitives.jsx';
 import { firstNameFrom } from './dashboardHelpers.js';
-import { lockDocumentScroll } from '../../shared/documentScrollLock.js';
-
-const addLinks = [
-  ['Project', '#/add-project'], ['Certificate', '#/add-certificate'],
-  ['Skill', '#/add-skill'], ['Education', '#/education']
-];
+import PageHeader from '../components/PageHeader.jsx';
+import HeroNetwork from './HeroNetwork.jsx';
+import { formatNumber } from './widgetState.js';
 
 function greeting(now) {
   const hour = Number(new Intl.DateTimeFormat('en-GB', {
@@ -23,82 +20,42 @@ function Avatar({ name, photo, focusX, focusY }) {
   </span>;
 }
 
-function AddMenu() {
-  const [open, setOpen] = useState(false);
-  const [phone, setPhone] = useState(false);
-  const root = useRef(null);
-  const trigger = useRef(null);
-  const panel = useRef(null);
-  useEffect(() => {
-    const media = window.matchMedia('(max-width: 47.999rem)');
-    const update = () => setPhone(media.matches);
-    update();
-    media.addEventListener('change', update);
-    return () => media.removeEventListener('change', update);
-  }, []);
-  useEffect(() => {
-    if (!open) return;
-    const unlockScroll = phone ? lockDocumentScroll() : null;
-    panel.current?.querySelector('a')?.focus();
-    function close() { setOpen(false); trigger.current?.focus(); }
-    function outside(event) { if (!root.current?.contains(event.target)) close(); }
-    function focusOutside(event) { if (!phone && !root.current?.contains(event.target)) setOpen(false); }
-    function keydown(event) {
-      if (event.key === 'Escape') { event.preventDefault(); close(); }
-      if (event.key !== 'Tab' || !phone) return;
-      const controls = [...(panel.current?.querySelectorAll('a, button') || [])];
-      if (!controls.length) return;
-      if (event.shiftKey && document.activeElement === controls[0]) { event.preventDefault(); controls.at(-1).focus(); }
-      else if (!event.shiftKey && document.activeElement === controls.at(-1)) { event.preventDefault(); controls[0].focus(); }
-    }
-    document.addEventListener('pointerdown', outside);
-    document.addEventListener('focusin', focusOutside);
-    document.addEventListener('keydown', keydown);
-    return () => {
-      unlockScroll?.();
-      document.removeEventListener('pointerdown', outside);
-      document.removeEventListener('focusin', focusOutside);
-      document.removeEventListener('keydown', keydown);
-    };
-  }, [open, phone]);
-  return <div className="dashboard-add" ref={root}>
-    <button ref={trigger} type="button" className="dashboard-ui-button is-primary" aria-expanded={open}
-      aria-haspopup="dialog" aria-controls={open ? 'dashboard-add-panel' : undefined} onClick={() => setOpen(value => !value)}><Icon name="plus" />Add</button>
-    {open && <div className="dashboard-add-layer">
-      <button type="button" className="dashboard-add-backdrop" aria-label="Close add menu" tabIndex="-1" onClick={() => {
-        setOpen(false); trigger.current?.focus();
-      }} />
-      <div id="dashboard-add-panel" className="dashboard-add-panel" ref={panel} role="dialog" aria-label="Add to portfolio" aria-modal={phone || undefined}>
-        <strong>Add to portfolio</strong>
-        {addLinks.map(([label, href]) => <a key={label} href={href} onClick={() => setOpen(false)}>
-          {label}<Icon name="chevron" />
-        </a>)}
-        <button type="button" className="dashboard-ui-button is-ghost dashboard-add-close" onClick={() => {
-          setOpen(false); trigger.current?.focus();
-        }}>Close</button>
-      </div>
-    </div>}
-  </div>;
-}
 
-export default function DashboardHeader({ name, photo, focusX, focusY, now, status, onRetry }) {
+export default function DashboardHeader({ name, photo, focusX, focusY, now, status, visitorsWeek, unreadMessages, onRetry }) {
   const firstName = firstNameFrom(name);
-  const date = new Intl.DateTimeFormat('en-IN', {
-    timeZone: 'Asia/Kolkata', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
-  }).format(now);
-  return <header className="dashboard-header">
-    <div className="dashboard-header-identity">
-      <Avatar key={photo || name || 'admin'} name={name} photo={photo} focusX={focusX} focusY={focusY} />
-      <div className="dashboard-header-text"><h1>{greeting(now)}{firstName ? `, ${firstName}` : ''}</h1>
-        <p>{date}</p>
-        {status === 'loading' && <Skeleton label="Loading profile" />}
-        {status === 'error' && <div className="dashboard-profile-error"><span role="status">Profile unavailable.</span>
-          <Button variant="ghost" onClick={onRetry}>Retry profile</Button></div>}
-      </div>
-    </div>
-    <div className="dashboard-header-actions">
-      <Button href="./index.html" target="_blank" rel="noreferrer"><Icon name="external-link" />Open site</Button>
-      <AddMenu />
-    </div>
-  </header>;
+  const fullGreeting = `${greeting(now)}${firstName ? `, ${firstName}` : ''}`;
+  const [typedGreeting, setTypedGreeting] = useState(() => {
+    try { return sessionStorage.getItem('sp-dashboard-greeting-typed') ? fullGreeting : null; }
+    catch { return fullGreeting; }
+  });
+  const greetingComplete = useRef(Boolean(typedGreeting));
+  useEffect(() => {
+    if (greetingComplete.current) return;
+    const motionOff = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (motionOff) { greetingComplete.current = true; setTypedGreeting(fullGreeting); return; }
+    let index = 0;
+    const timer = window.setInterval(() => {
+      index += 1;
+      setTypedGreeting(fullGreeting.slice(0, index));
+      if (index >= fullGreeting.length) {
+        greetingComplete.current = true;
+        window.clearInterval(timer);
+        try { sessionStorage.setItem('sp-dashboard-greeting-typed', 'true'); } catch { /* session storage can be blocked */ }
+      }
+    }, 34);
+    return () => window.clearInterval(timer);
+  }, [fullGreeting]);
+  const greetingText = typedGreeting ?? '';
+  return <PageHeader className="dashboard-header" background={<HeroNetwork />} leading={<Avatar key={photo || name || 'admin'} name={name} photo={photo} focusX={focusX} focusY={focusY} />}
+    eyebrow={<><span className="dashboard-hero-welcome">WELCOME BACK</span><span className="dashboard-hero-separator" aria-hidden="true">/</span><span className="dashboard-hero-live"><span className="dashboard-hero-live-dot" />LIVE</span></>}
+    title={<><span className="dashboard-greeting-text">{greetingText}</span><span className="dashboard-greeting-caret" aria-hidden="true" /></>}
+    subtitle={<span className="dashboard-header-summary">
+      <span><strong>{visitorsWeek == null ? '—' : formatNumber(visitorsWeek)}</strong> visitors this week</span>
+      <span className="dashboard-header-summary-separator" aria-hidden="true">/</span>
+      <span><strong>{unreadMessages == null ? '—' : formatNumber(unreadMessages)}</strong> unread messages</span>
+    </span>}>
+      {status === 'loading' && <Skeleton label="Loading profile" />}
+      {status === 'error' && <div className="dashboard-profile-error"><span role="status">Profile unavailable.</span>
+        <Button variant="ghost" onClick={onRetry}>Retry profile</Button></div>}
+    </PageHeader>;
 }

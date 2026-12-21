@@ -1,5 +1,6 @@
 // Manages skills in optional admin groups and maintains their public index.
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { ArrowDown, ArrowUp } from 'lucide-react';
 import { useUnsavedWork } from '../shared/useUnsavedWork.js';
 import { readPath, writePaths } from '../shared/db.js';
 import { createId } from '../shared/createId.js';
@@ -15,6 +16,7 @@ import { TechnologyIcon } from '../shared/technologies.jsx';
 import { TechnologyPicker, technologyOptions } from './components/TechnologyPicker.jsx';
 import TechnologyLibrary from './components/TechnologyLibrary.jsx';
 import { publishedSkillUpdates, sortSkillGroups } from '../shared/skills.js';
+import PageHeader from './components/PageHeader.jsx';
 
 function isIndividualGroup(group) {
   return ['skills', 'individual skills'].includes(String(group?.name || '').trim().toLowerCase());
@@ -181,16 +183,16 @@ export default function SkillsPage({ startAdding }) {
     }
     setConfirm(null); setBusy(false);
   }
-  if (loading) return <section><h1>Skills</h1><p role="status">Loading skills…</p></section>;
-  return <section className="skills-page"><div className="section-heading"><h1>Skills</h1><div className="button-row"><button type="button" onClick={() => openSkill()}>Add skill</button><button type="button" className="secondary-action" onClick={() => openGroup()}>Add group</button></div></div>
+  if (loading) return <section><PageHeader title="Skills" /><p role="status">Loading skills…</p></section>;
+  return <section className="skills-page"><PageHeader title="Skills" actions={<div className="button-row"><button type="button" onClick={() => openSkill()}>Add skill</button><button type="button" className="secondary-action" onClick={() => openGroup()}>Add group</button></div>} />
 
     {groups.length === 0 ? <p>Add a skill to get started. Groups are optional.</p> : <div className="skill-groups">{groups.map((group, groupIndex) => <article className="skill-group-card" key={group.id}>
       <header className="skill-group-header">
         <div className="skill-group-title"><h2>{isIndividualGroup(group) ? 'Individual skills' : group.name}</h2><span className="count-badge">{group.items.length}</span>{!isIndividualGroup(group) && <small className={`workspace-status ${group.published ? 'is-visible' : ''}`}>{group.published ? 'Published' : 'Unpublished'}</small>}</div>
         <div className="skill-group-tools">
           <div className="skill-order-actions" aria-label={`Reorder ${group.name}`}>
-            <button type="button" className="secondary-action" aria-label={`Move ${group.name} up`} title="Move up" disabled={groupIndex === 0} onClick={() => moveGroup(groupIndex, -1)}>↑</button>
-            <button type="button" className="secondary-action" aria-label={`Move ${group.name} down`} title="Move down" disabled={groupIndex === groups.length - 1} onClick={() => moveGroup(groupIndex, 1)}>↓</button>
+            <button type="button" className="secondary-action icon-only-button" aria-label={`Move ${group.name} up`} title="Move up" disabled={groupIndex === 0} onClick={() => moveGroup(groupIndex, -1)}><ArrowUp aria-hidden="true" /></button>
+            <button type="button" className="secondary-action icon-only-button" aria-label={`Move ${group.name} down`} title="Move down" disabled={groupIndex === groups.length - 1} onClick={() => moveGroup(groupIndex, 1)}><ArrowDown aria-hidden="true" /></button>
           </div>
           {!isIndividualGroup(group) && <SkillActions name={group.name} actions={[
             { label: 'Rename group', run: () => openGroup(group) },
@@ -207,8 +209,8 @@ export default function SkillsPage({ startAdding }) {
         </span></button>
         <div className="skill-row-actions">
           <div className="skill-order-actions" aria-label={`Reorder ${skill.name}`}>
-            <button type="button" className="secondary-action" aria-label={`Move ${skill.name} up`} title="Move up" disabled={index === 0} onClick={() => moveSkill(group, index, -1)}>↑</button>
-            <button type="button" className="secondary-action" aria-label={`Move ${skill.name} down`} title="Move down" disabled={index === group.items.length - 1} onClick={() => moveSkill(group, index, 1)}>↓</button>
+            <button type="button" className="secondary-action icon-only-button" aria-label={`Move ${skill.name} up`} title="Move up" disabled={index === 0} onClick={() => moveSkill(group, index, -1)}><ArrowUp aria-hidden="true" /></button>
+            <button type="button" className="secondary-action icon-only-button" aria-label={`Move ${skill.name} down`} title="Move down" disabled={index === group.items.length - 1} onClick={() => moveSkill(group, index, 1)}><ArrowDown aria-hidden="true" /></button>
           </div>
           <SkillActions name={skill.name} actions={[
             { label: skill.published ? 'Unpublish skill' : 'Publish skill', run: () => togglePublished(group, skill) },

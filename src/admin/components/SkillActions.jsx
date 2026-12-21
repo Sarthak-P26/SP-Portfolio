@@ -1,5 +1,6 @@
 // Shows secondary skill or group actions in a compact, dismissible menu.
 import { useEffect, useRef, useState } from 'react';
+import { MoreHorizontal } from 'lucide-react';
 import useOverlayHistory from '../../shared/useOverlayHistory.js';
 
 export default function SkillActions({ name, actions }) {
@@ -23,7 +24,7 @@ export default function SkillActions({ name, actions }) {
     };
   }, [open]);
   return <div className="skill-actions" ref={container}>
-    <button ref={trigger} type="button" className="skill-menu-trigger" aria-label={`More actions for ${name}`} aria-expanded={open} onClick={() => setOpen(current => !current)}>⋯</button>
+    <button ref={trigger} type="button" className="skill-menu-trigger" aria-label={`More actions for ${name}`} title="More actions" aria-expanded={open} onClick={() => setOpen(current => !current)}><MoreHorizontal aria-hidden="true" /></button>
     {open && <div className="skill-action-menu">{actions.map(action => <button key={action.label} type="button" disabled={action.disabled} className={action.danger ? 'skill-menu-danger' : ''} onClick={() => { setOpen(false); action.run(); }}>{action.label}</button>)}</div>}
   </div>;
 }

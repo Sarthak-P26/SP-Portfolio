@@ -45,14 +45,14 @@
   color: var(--dashboard-text); background: var(--dashboard-surface); cursor: pointer;
   transition: background-color var(--dashboard-motion-duration), border-color var(--dashboard-motion-duration);
 }
-.dashboard-ui-button.is-primary { background: var(--dashboard-accent); border-color: var(--dashboard-accent); color: var(--dashboard-surface); }
+.dashboard-ui-button.is-primary { background: var(--dashboard-accent); border-color: var(--dashboard-accent); color: var(--on-accent); }
 .dashboard-ui-button.is-ghost, .dashboard-ui-button.is-icon { background: transparent; border-color: transparent; }
 .dashboard-ui-button.is-icon { width: var(--dashboard-target); padding: 0; }
 .dashboard-ui-button:hover:not(:disabled), .dashboard-ui-button[aria-pressed="true"] {
   background: var(--dashboard-accent-soft); color: var(--dashboard-text); border-color: var(--dashboard-border-color);
 }
 .dashboard-ui-button.is-primary:hover:not(:disabled) {
-  background: var(--dashboard-accent-hover); border-color: var(--dashboard-accent-hover); color: var(--dashboard-surface);
+  background: var(--dashboard-accent-hover); border-color: var(--dashboard-accent-hover); color: var(--on-accent);
 }
 .dashboard-ui-button:disabled { opacity: var(--dashboard-disabled-opacity); cursor: not-allowed; }
 .dashboard-ui-button:focus-visible, .dashboard-ui-kpi:focus-visible {

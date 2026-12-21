@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { auth } from '../../shared/firebase.js';
 import { firebaseConfig } from '../../shared/firebase-config.js';
 import { readPath, subscribePath } from '../../shared/db.js';
-import { READINESS_TARGETS, resumeIsSet, summarizeProjects } from './readiness.js';
+import { summarizeProjects } from './readiness.js';
 import { subscribeVisitorStats } from './visitorSubscription.js';
 
 const loading = { status: 'loading' };
@@ -37,15 +37,6 @@ async function publishedCount(path, ids) {
   return flags.filter(flag => flag === true).length;
 }
 
-async function socialLinkCount() {
-  const ids = await shallowKeys('links');
-  const links = await Promise.all(ids.map(async id => {
-    const [published, type] = await Promise.all([readValue(`links/${id}/published`), readValue(`links/${id}/type`)]);
-    return published === true && Boolean(type) && type !== 'Resume';
-  }));
-  return links.filter(Boolean).length;
-}
-
 export default function useDashboardData(active, setProjectCount, setCertificateCount, retrySharedInbox) {
   const [projects, setProjects] = useState(loading);
   const [certificates, setCertificates] = useState(loading);
@@ -54,9 +45,6 @@ export default function useDashboardData(active, setProjectCount, setCertificate
   const [skills, setSkills] = useState(loading);
   const [education, setEducation] = useState(loading);
   const [visitors, setVisitors] = useState(loading);
-  const [profileFields, setProfileFields] = useState(loading);
-  const [resume, setResume] = useState(loading);
-  const [links, setLinks] = useState(loading);
   const [publishedSkills, setPublishedSkills] = useState(loading);
   const [publishedEducation, setPublishedEducation] = useState(loading);
   const [publishedCertificates, setPublishedCertificates] = useState(loading);
@@ -87,18 +75,6 @@ export default function useDashboardData(active, setProjectCount, setCertificate
       setProfile(ready({ name: name || '', photo: photo || '', focusX, focusY }));
     } catch { setProfile(failed); }
   }
-  async function loadFields() {
-    setProfileFields(loading);
-    try {
-      const fields = READINESS_TARGETS.profileFields;
-      const values = await Promise.all(fields.map(field => readValue(`profile/${field}`)));
-      setProfileFields(ready(Object.fromEntries(fields.map((field, index) => [field, values[index]]))));
-    } catch { setProfileFields(failed); }
-  }
-  async function loadResume() {
-    setResume(loading);
-    try { setResume(ready(resumeIsSet(await readValue('profile/resume')))); } catch { setResume(failed); }
-  }
   async function loadSkills() {
     setSkills(loading);
     try {
@@ -119,10 +95,6 @@ export default function useDashboardData(active, setProjectCount, setCertificate
       try { setPublishedEducation(ready(await publishedCount('education', ids))); }
       catch { setPublishedEducation(failed); }
     } catch { setEducation(failed); setPublishedEducation(failed); }
-  }
-  async function loadLinks() {
-    setLinks(loading);
-    try { setLinks(ready(await socialLinkCount())); } catch { setLinks(failed); }
   }
   useEffect(() => {
     if (!active) return;
@@ -152,22 +124,20 @@ export default function useDashboardData(active, setProjectCount, setCertificate
   useEffect(() => { void loadProjects(); void loadCertificates(); }, [setProjectCount, setCertificateCount]);
   useEffect(() => {
     if (!active) return;
-    void loadProfile(); void loadFields(); void loadResume();
-    void loadSkills(); void loadPublishedSkills(); void loadEducation(); void loadLinks();
+    void loadProfile(); void loadSkills(); void loadPublishedSkills(); void loadEducation();
   }, [active]);
 
-  const states = { projects, certificates, inbox, profile, skills, education, visitors, profileFields, resume, links,
+  const states = { projects, certificates, inbox, profile, skills, education, visitors,
     publishedSkills, publishedEducation, publishedCertificates };
   const loaders = { projects: loadProjects, certificates: loadCertificates, inbox: retrySharedInbox, profile: loadProfile,
-    skills: loadSkills, education: loadEducation, visitors: () => setVisitorAttempt(value => value + 1), profileFields: loadFields, resume: loadResume,
-    links: loadLinks, publishedSkills: loadPublishedSkills, publishedEducation: loadEducation, publishedCertificates: loadCertificates };
+    skills: loadSkills, education: loadEducation, visitors: () => setVisitorAttempt(value => value + 1),
+    publishedSkills: loadPublishedSkills, publishedEducation: loadEducation, publishedCertificates: loadCertificates };
   function retry(keys) {
     const tasks = new Set(keys.filter(key => states[key]?.status === 'error').map(key => loaders[key]).filter(Boolean));
     for (const load of tasks) void load();
   }
   return {
-    ...states, readiness: { profileFields, resume, links, publishedSkills, publishedEducation, publishedCertificates },
-    setProjects, setCertificates, setInbox, setPublishedCertificates, retry
+    ...states, setProjects, setCertificates, setInbox, setPublishedCertificates, retry
   };
 }
 

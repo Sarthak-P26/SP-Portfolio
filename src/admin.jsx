@@ -1,6 +1,15 @@
 // Provides the admin sign-in page and a placeholder dashboard after authentication.
 import React, { Component, lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
+import { Award, Bell, Code2, FolderKanban, GraduationCap, LayoutDashboard, Mail, Menu, Moon, Plus, Sun, UserRound, X } from 'lucide-react';
+import '@fontsource/space-grotesk/latin-500.css';
+import '@fontsource/space-grotesk/latin-700.css';
+import '@fontsource/dm-sans/latin-400.css';
+import '@fontsource/dm-sans/latin-500.css';
+import '@fontsource/dm-sans/latin-700.css';
+import '@fontsource/jetbrains-mono/latin-400.css';
+import '@fontsource/jetbrains-mono/latin-500.css';
+import './admin/design-tokens.css';
 import { onAuthStateChanged, sendPasswordResetEmail, signInWithEmailAndPassword, signOut } from 'firebase/auth';
 import { auth } from './shared/firebase.js';
 import { ADMIN_UID, SESSION_KEY, clearAdminSession, readAdminSession, recordAdminActivity, sessionDecision, startAdminSession } from './shared/adminSession.js';
@@ -15,6 +24,7 @@ import { drawerOffset, isDrawerDrag, shouldCloseDrawer } from './shared/drawerSw
 import { navigateFromDrawer } from './shared/adminNavigation.js';
 import Modal from './admin/components/Modal.jsx';
 import './shared/styles.css';
+import './admin/components/components.css';
 
 const DemoPage = lazy(() => import('./admin/DemoPage.jsx'));
 const AboutPage = lazy(() => import('./admin/AboutPage.jsx'));
@@ -48,6 +58,7 @@ const adminPages = [
   { name: 'Education', route: 'education' }, { name: 'Certificates', route: 'certificates', count: 0 },
   { name: 'Messages', route: 'messages', count: 0 }, { name: 'About & Links', route: 'about-links' }
 ];
+const adminPageIcons = [LayoutDashboard, FolderKanban, Plus, Code2, GraduationCap, Award, Mail, UserRound];
 
 function getCurrentRoute() {
   const route = window.location.hash.replace(/^#\/?/, '').toLowerCase();
@@ -69,6 +80,13 @@ function SessionReminder({ onStay, onLogout }) {
 }
 
 function DashboardShell({ user, onLogOut }) {
+  const [theme, setTheme] = useState(() => document.documentElement.dataset.theme || 'light');
+  function switchTheme() {
+    const next = theme === 'dark' ? 'light' : 'dark';
+    document.documentElement.dataset.theme = next;
+    setTheme(next);
+    try { localStorage.setItem('sp-portfolio-theme', next); } catch { /* Theme still applies for this page. */ }
+  }
   const [route, setRoute] = useState(getCurrentRoute);
   const routeRef = useRef(route);
   const certificateDirty = useRef(false);
@@ -84,6 +102,7 @@ function DashboardShell({ user, onLogOut }) {
   const suppressDrawerClickUntil = useRef(0);
   const sidebar = useRef(null);
   const backdrop = useRef(null);
+  const menuButton = useRef(null);
   const navigation = useRef(null);
   function startDrawerSwipe(event) {
     if (!menuOpen || event.touches.length !== 1) { drawerTouch.current = null; return; }
@@ -124,6 +143,13 @@ function DashboardShell({ user, onLogOut }) {
     if (close) setMenuOpen(false);
   }
   useLayoutEffect(() => { if (!menuOpen) resetDrawerSwipe(); }, [menuOpen]);
+  useLayoutEffect(() => {
+    if (menuOpen) return;
+    const activeElement = document.activeElement;
+    if (activeElement === backdrop.current || sidebar.current?.contains(activeElement)) {
+      menuButton.current?.focus({ preventScroll: true });
+    }
+  }, [menuOpen]);
   useOverlayHistory(menuOpen, () => setMenuOpen(false));
   useEffect(() => {
     if (!menuOpen) return;
@@ -216,6 +242,7 @@ function DashboardShell({ user, onLogOut }) {
     return () => window.removeEventListener('beforeunload', warnBeforeUnload);
   }, []);
   const activePage = adminPages.find(page => page.route === route) || { name: 'Component demo' };
+  const breadcrumbName = ({ 'add-skill': 'Add Skill', 'add-certificate': 'Add Certificate' })[route] || activePage.name;
   const sectionRoute = route === 'add-certificate' ? 'certificates' : route === 'add-skill' ? 'skills' : route;
   useLayoutEffect(() => {
     const nav = navigation.current;
@@ -257,21 +284,24 @@ function DashboardShell({ user, onLogOut }) {
   }
 
   return <div className="admin-layout">
-    <button ref={backdrop} className={`sidebar-backdrop${menuOpen ? ' is-open' : ''}`} aria-label="Close navigation"
+    <button ref={backdrop} className={`sidebar-backdrop${menuOpen ? ' is-open' : ''}`} type="button" aria-label="Close navigation"
       aria-hidden={!menuOpen} tabIndex={menuOpen ? 0 : -1} onClick={() => {
         // Ignore the compatibility click retargeted here after a touch opens the drawer.
-        if (performance.now() - lastTouchOpen.current > 400) setMenuOpen(false);
+        if (performance.now() - lastTouchOpen.current > 400) {
+          backdrop.current?.blur();
+          setMenuOpen(false);
+        }
       }} />
     <aside ref={sidebar} className={`sidebar${menuOpen ? ' sidebar-open' : ''}`}
       onClickCapture={event => {
         if (performance.now() < suppressDrawerClickUntil.current) { event.preventDefault(); event.stopPropagation(); }
       }}
       onTouchStart={startDrawerSwipe} onTouchMove={moveDrawerSwipe} onTouchEnd={endDrawerSwipe} onTouchCancel={resetDrawerSwipe}>
-      <div className="sidebar-heading"><p className="sidebar-title">Admin</p>
-        {menuOpen && <button className="menu-toggle" aria-label="Close navigation" aria-expanded="true" onClick={() => setMenuOpen(false)}>×</button>}
+      <div className="sidebar-heading"><p className="sidebar-title"><span className="sidebar-brand-mark">SP</span><span>admin</span></p>
+        {menuOpen && <div className="sidebar-heading-actions"><button type="button" className="theme-switch sidebar-theme-switch" aria-label="Switch theme" title="Switch theme" aria-pressed={theme === 'dark'} onClick={switchTheme}>{theme === 'dark' ? <Sun aria-hidden="true" /> : <Moon aria-hidden="true" />}</button><button className="menu-toggle" aria-label="Close navigation" aria-expanded="true" onClick={() => setMenuOpen(false)}><X aria-hidden="true" /></button></div>}
       </div>
       <nav ref={navigation} aria-label="Admin navigation">
-        {adminPages.map(page => <a key={page.route} href={`#/${page.route}`}
+        {adminPages.map((page, index) => { const PageIcon = adminPageIcons[index]; return <a key={page.route} href={`#/${page.route}`}
           onClick={event => {
             if (hasGuardedChanges() && page.route !== route) {
               event.preventDefault(); setMenuOpen(false); setPendingNavigation(page.route);
@@ -283,18 +313,18 @@ function DashboardShell({ user, onLogOut }) {
             }
             setMenuOpen(false);
           }} className={sectionRoute === page.route ? 'nav-link active' : 'nav-link'} aria-current={sectionRoute === page.route ? 'page' : undefined}>
-          <span>{page.name}</span>{page.count !== undefined && <span className="count-badge">{page.route === 'projects' ? projectCount : page.route === 'certificates' ? certificateCount : page.route === 'messages' ? unreadMessageCount : page.count}</span>}
-        </a>)}
+          <PageIcon aria-hidden="true" /><span>{page.name}</span>{page.count !== undefined && <span className="count-badge">{page.route === 'projects' ? projectCount : page.route === 'certificates' ? certificateCount : page.route === 'messages' ? unreadMessageCount : page.count}</span>}
+        </a>; })}
       </nav>
       <button className="sidebar-logout" onClick={logOut}>Logout</button>
     </aside>
     <section className="admin-main">
-      <header className="top-bar">{!menuOpen && <button type="button" className="menu-button menu-toggle" aria-label="Open navigation" aria-expanded="false"
+      <header className="top-bar">{!menuOpen && <button ref={menuButton} type="button" className="menu-button menu-toggle" aria-label="Open navigation" aria-expanded="false"
         onPointerUp={event => {
           if (event.pointerType === 'touch') { lastTouchOpen.current = performance.now(); setMenuOpen(true); }
-        }} onClick={() => setMenuOpen(true)}>☰</button>}<span>{user.email}</span><button type="button" className={`message-notification-button${newMessageIds.length ? ' has-new' : ''}`} aria-label={`Open messages${unreadMessageCount ? `, ${unreadMessageCount} unread` : ''}`} title="Messages" onClick={() => openMessages()}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" /></svg>{unreadMessageCount > 0 && <span className="message-notification-badge">{unreadMessageCount}</span>}</button><button onClick={logOut}>Log out</button></header>
-      <main className="page-content"><Suspense fallback={<p role="status">Loading page…</p>}>
-        {route === 'dashboard' ? <DashboardPage data={dashboard} onOpenMessage={openMessages} /> :
+        }} onClick={() => setMenuOpen(true)}><Menu aria-hidden="true" /></button>}<span className="top-bar-breadcrumb"><span>SP ADMIN</span><span aria-hidden="true">/</span><strong>{breadcrumbName}</strong></span><span className="top-bar-email">{user.email}</span><button type="button" className="theme-switch" aria-label="Switch theme" title="Switch theme" aria-pressed={theme === 'dark'} onClick={switchTheme}>{theme === 'dark' ? <Sun aria-hidden="true" /> : <Moon aria-hidden="true" />}</button><button type="button" className={`message-notification-button${newMessageIds.length ? ' has-new' : ''}`} aria-label={`Open messages${unreadMessageCount ? `, ${unreadMessageCount} unread` : ''}`} title="Messages" onClick={() => { if (dashboard.inbox.status === 'error') retrySharedInbox(); openMessages(); }}><Bell aria-hidden="true" />{unreadMessageCount > 0 && <span className="message-notification-badge">{unreadMessageCount}</span>}</button><button className="top-bar-logout" onClick={logOut}>Log out</button></header>
+      <main key={route} className="page-content"><Suspense fallback={<p role="status">Loading page…</p>}>
+        {route === 'dashboard' ? <DashboardPage data={dashboard} /> :
           route === 'demo' ? <DemoPage /> :
           route === 'about-links' ? <AboutPage /> :
           ['skills', 'add-skill'].includes(route) ? <SkillsPage key={route} startAdding={route === 'add-skill'} /> :

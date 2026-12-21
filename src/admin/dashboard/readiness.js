@@ -35,7 +35,7 @@ export function nextStepsChecks(input, targets = READINESS_TARGETS) {
   const profileCheck = (id, title, fields) => {
     const missing = input.profileFields ? fields.filter(field => !filled(input.profileFields[field])) : null;
     return {
-      id, title, done: missing ? missing.length === 0 : null, href: '#/about-links', action: 'Fix',
+      id, title, done: missing ? missing.length === 0 : null, href: '#/about-links', action: 'Improve',
       hint: missing == null ? 'Waiting for profile details.' : missing.length ? `Add ${missing.join(', ')}.` : 'Done'
     };
   };
@@ -62,7 +62,7 @@ export function nextStepsChecks(input, targets = READINESS_TARGETS) {
       input.educationTotal == null || input.education == null ? 0 : input.educationTotal - input.education, 'education entry', 'education entries', 'an'),
     count('certificates', 'Published certificates', input.certificates, targets.publishedCertificates, '#/certificates', input.unpublishedCertificates, 'certificate'),
     {
-      id: 'sources', title: 'Project source links', href: '#/projects', action: 'Fix',
+      id: 'sources', title: 'Project source links', href: '#/projects', action: 'Improve',
       done: missingSources == null ? null : missingSources <= targets.maxMissingSources,
       hint: missingSources == null ? 'Waiting for project information.' : missingSources <= targets.maxMissingSources ? 'Done' :
         `${formatNumber(missingSources)} published project${missingSources === 1 ? '' : 's'} missing a source link. Add it.`

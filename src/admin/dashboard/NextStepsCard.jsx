@@ -18,10 +18,10 @@ export default function NextStepsCard({ checks, status, onRetry }) {
   const unfinished = checks.filter(check => check.done !== true);
   const visible = expanded ? unfinished : unfinished.slice(0, 4);
   if (status !== 'ready') return <Card as="section" id="dashboard-next-steps" className="dashboard-slot is-next">
-    <SectionHeader title="Next steps" /><WidgetFeedback status={status} label="next steps" onRetry={onRetry} />
+    <SectionHeader number="06" title="Next steps" /><WidgetFeedback status={status} label="next steps" onRetry={onRetry} />
   </Card>;
   return <Card as="section" id="dashboard-next-steps" className="dashboard-slot is-next">
-    <SectionHeader title="Next steps" action={<span className="dashboard-next-count">{formatNumber(completed.length)} of {formatNumber(checks.length)} done</span>} />
+    <SectionHeader number="06" title="Next steps" action={<span className="dashboard-next-count">{formatNumber(completed.length)} of {formatNumber(checks.length)} done</span>} />
     <progress className="dashboard-next-progress" value={completed.length} max={checks.length} aria-label="Portfolio readiness progress" />
     {unfinished.length ? <>
       <ul className="dashboard-next-list" id="dashboard-unfinished-steps">{visible.map(check => <CheckRow key={check.id} check={check} />)}</ul>

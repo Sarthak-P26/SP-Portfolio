@@ -1,0 +1,229 @@
+/* Vermilion Lab foundation tokens. Keep admin design values in this file. */
+:root, [data-theme="light"] {
+  color-scheme: light;
+  --canvas: #F6F4EF;
+  --surface: #FFFFFF;
+  --surface-raised: #FFFFFF;
+  --ink: #1C1B19;
+  --muted: #77736B;
+  --muted-text: #6D6962;
+  --hairline: #E7E3DA;
+  --hover: #F0EDE5;
+  --accent: #F35B27;
+  --accent-soft: rgb(243 91 39 / 10%);
+  --accent-hover: #FF6F42;
+  --accent-text: #C23F12;
+  --on-accent: #1A1816;
+  --success: #26734D;
+  --success-soft: #E8F3EC;
+  --success-text: #1F603F;
+  --warning: #8A5B00;
+  --warning-soft: #FFF3D6;
+  --warning-text: #704A00;
+  --danger: #B42318;
+  --danger-soft: #FDECEA;
+  --danger-hover: #8F1B13;
+  --danger-border: #E6B6B1;
+  --danger-button-text: #FFFFFF;
+  --success-button-text: #FFFFFF;
+  --overlay: rgb(28 27 25 / 45%);
+  --focus-ring: 0 0 0 2px var(--canvas), 0 0 0 4px var(--accent);
+
+  --font-heading: "Space Grotesk", "Arial", sans-serif;
+  --font-body: "DM Sans", "Arial", sans-serif;
+  --font-mono: "JetBrains Mono", "Consolas", monospace;
+  --font-size-xs: 0.75rem;
+  --font-size-sm: 0.875rem;
+  --font-size-base: 1rem;
+  --font-size-lg: 1.125rem;
+  --font-size-xl: 1.5rem;
+  --font-size-display: 2rem;
+  --font-weight-medium: 500;
+  --font-weight-bold: 700;
+  --line-height-body: 1.5;
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-12: 3rem;
+  --radius-card: 12px;
+  --radius-control: 8px;
+  --radius-chip: 6px;
+  --radius-pill: 999px;
+  --border-width: 1px;
+  --border: var(--border-width) solid var(--hairline);
+  --shadow-none: none;
+  --shadow-subtle: 0 2px 8px rgb(28 27 25 / 4%);
+  --shadow-overlay: 0 16px 48px rgb(0 0 0 / 18%);
+  --motion-fast: 150ms;
+  --motion-normal: 200ms;
+  --motion-slow: 400ms;
+  --motion-chart: 700ms;
+  --motion-spinner: 900ms;
+  --motion-shimmer: 1500ms;
+  --motion-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --motion-press-scale: 0.97;
+  --motion-dialog-scale: 0.98;
+  --button-height: 40px;
+  --button-radius: var(--radius-control);
+  --icon-button-size: 32px;
+  --size-brand-mark: 32px;
+  --size-dashboard-avatar: 56px;
+  --size-active-marker: 3px;
+  --dialog-duration: 200ms;
+  --size-icon: 16px;
+  --size-icon-small: 18px;
+  --size-status-dot: 6px;
+  --size-switch-width: 42px;
+  --size-switch-height: 24px;
+  --size-switch-knob: 18px;
+  --size-switch-translate: 18px;
+  --size-textarea-min-height: 7rem;
+  --size-menu-button-height: 36px;
+  --size-progress-height: 8px;
+  --size-card-min-height: 7rem;
+  --size-button-hover-lift: 1px;
+  --size-card-hover-lift: 2px;
+  --size-focus-width: 2px;
+  --size-switch-padding: 2px;
+  --size-toast-max-width: 30rem;
+  --size-dialog-backdrop-blur: 3px;
+  --size-dialog-height-mobile: min(90dvh, 50rem);
+  --size-dialog-enter-offset: 1rem;
+  --size-dialog-shadow-blur: 48px;
+  --size-demo-progress: 70%;
+  --line-height-tag: 1.3;
+
+  /* Compatibility aliases for the existing shared stylesheet. */
+  --color-text: var(--ink);
+  --color-muted: var(--muted-text);
+  --color-background: var(--canvas);
+  --color-surface: var(--surface);
+  --color-border: var(--hairline);
+  --color-primary: var(--accent);
+  --color-primary-hover: var(--accent-hover);
+  --nav-active-background: var(--accent-soft);
+  --space-small: var(--space-2);
+  --space: var(--space-4);
+  --space-large: var(--space-6);
+  --radius: var(--radius-control);
+  --navigation-duration: var(--motion-normal);
+  --navigation-ease: var(--motion-ease);
+}
+
+html:has(.admin-layout) {
+  background: var(--canvas);
+  color: var(--ink);
+  accent-color: var(--accent);
+  scrollbar-color: var(--muted) var(--canvas);
+  scrollbar-width: thin;
+}
+html:has(.admin-layout) body {
+  color: var(--ink);
+  background: var(--canvas);
+  font-family: var(--font-body);
+  line-height: var(--line-height-body);
+}
+.admin-layout h1, .admin-layout h2, .admin-layout h3,
+.admin-layout .dashboard-kpi-value, .admin-layout .kpi-value,
+.admin-layout .dashboard-ui-figure {
+  color: var(--ink);
+  font-family: var(--font-heading);
+  font-weight: 700;
+}
+.admin-layout label, .admin-layout .count-badge, .admin-layout .workspace-status,
+.admin-layout .dashboard-ui-label, .admin-layout .dashboard-eyebrow {
+  font-family: var(--font-mono);
+}
+.admin-layout a { color: var(--accent-text); }
+.admin-layout :focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  box-shadow: var(--focus-ring);
+}
+.admin-layout ::selection { color: var(--on-accent); background: var(--accent); }
+.admin-layout ::-webkit-scrollbar { width: 8px; height: 8px; }
+.admin-layout ::-webkit-scrollbar-track { background: var(--canvas); }
+.admin-layout ::-webkit-scrollbar-thumb { background: var(--muted); border: 2px solid var(--canvas); border-radius: 8px; }
+.admin-layout .theme-switch {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  flex: 0 0 32px;
+  place-items: center;
+  margin: 0;
+  padding: 0;
+  color: var(--ink);
+  background: var(--surface);
+  border: var(--border);
+  border-radius: var(--radius-control);
+  cursor: pointer;
+}
+.admin-layout .theme-switch:hover { background: var(--hover); }
+.admin-layout .theme-switch svg { width: 16px; height: 16px; }
+.admin-layout .theme-switch { color: var(--ink); }
+.admin-layout .message-notification-badge,
+.admin-layout .message-compose-button { color: var(--on-accent); }
+.admin-layout button:not(.secondary-action):not(.ghost-action):not(.danger-button):not(.menu-delete):not(.icon-button):not(.icon-only-button):not(.message-icon-button):not(.message-read-button):not(.message-important-action):not(.message-delete-button):not(.theme-switch):not(.message-notification-button):not(.sidebar-logout):not(.dashboard-ui-button):not(.dashboard-message-row):not(.ui-button-secondary):not(.ui-button-ghost):not(.ui-button-icon) {
+  color: var(--on-accent);
+}
+:root[data-theme="dark"] .admin-layout .message-notification-button,
+:root[data-theme="dark"] .admin-layout .new-message-notice,
+:root[data-theme="dark"] .admin-layout .message-entry,
+:root[data-theme="dark"] .admin-layout .message-entry-actions button,
+:root[data-theme="dark"] .admin-layout .message-detail .message-full-text {
+  color: var(--ink);
+  background-color: var(--surface);
+  border-color: var(--hairline);
+}
+:root[data-theme="dark"] .admin-layout .new-message-notice-preview,
+:root[data-theme="dark"] .admin-layout .message-entry-email,
+:root[data-theme="dark"] .admin-layout .message-entry-header time,
+:root[data-theme="dark"] .admin-layout .message-entry-body { color: var(--muted); }
+:root[data-theme="dark"] .admin-layout .message-entry.is-new,
+:root[data-theme="dark"] .admin-layout .message-entry-actions .message-important-action {
+  background: var(--accent-soft);
+  border-color: var(--hairline);
+}
+:root[data-theme="dark"] .admin-layout .message-new-badge { color: var(--accent-text); background: var(--accent-soft); }
+@media (prefers-reduced-motion: reduce) {
+  html:focus-within { scroll-behavior: auto !important; }
+  .admin-layout *, .admin-layout *::before, .admin-layout *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+:root[data-theme="dark"], [data-theme="dark"] {
+  color-scheme: dark;
+  --canvas: #0E0D0C;
+  --surface: #171615;
+  --surface-raised: #1F1D1B;
+  --ink: #F3F1EC;
+  --muted: #9A958B;
+  --muted-text: #9A958B;
+  --hairline: #2B2926;
+  --hover: #1F1D1B;
+  --accent-soft: rgb(243 91 39 / 14%);
+  --accent-text: #FF8A5E;
+  --success: #8CC9A5;
+  --success-soft: #1C3024;
+  --success-text: #A5D8B8;
+  --warning: #E5B85C;
+  --warning-soft: #372D18;
+  --warning-text: #F1CB78;
+  --danger: #F28B82;
+  --danger-soft: #3B211F;
+  --danger-hover: #FFAAA2;
+  --danger-border: #713B36;
+  --danger-button-text: #1A1816;
+  --success-button-text: #1A1816;
+  --overlay: rgb(0 0 0 / 62%);
+  --shadow-subtle: 0 2px 8px rgb(0 0 0 / 20%);
+  --shadow-overlay: 0 16px 48px rgb(0 0 0 / 48%);
+}

@@ -1,5 +1,6 @@
 // Shared project form for adding and editing saved project information.
 import { useEffect, useRef, useState } from 'react';
+import { ArrowDown, ArrowUp } from 'lucide-react';
 import TextField from './components/TextField.jsx';
 import TextArea from './components/TextArea.jsx';
 import ImagePicker, { prepareScreenshot } from './components/ImagePicker.jsx';
@@ -55,8 +56,8 @@ function GalleryItem({ item, index, count, singular, busy, onUpdate, onMove, onP
         onChange={event => onPosition(Number(event.target.value))}>
         {Array.from({ length: count }, (_, position) => <option key={position} value={position}>Position {position + 1}</option>)}
       </select>
-      <button type="button" className="secondary-action" disabled={busy || index === 0} onClick={() => onMove(-1)} aria-label={`Move ${singular} ${index + 1} earlier`}>↑</button>
-      <button type="button" className="secondary-action" disabled={busy || index === count - 1} onClick={() => onMove(1)} aria-label={`Move ${singular} ${index + 1} later`}>↓</button>
+      <button type="button" className="secondary-action icon-only-button" disabled={busy || index === 0} onClick={() => onMove(-1)} aria-label={`Move ${singular} ${index + 1} earlier`} title="Move earlier"><ArrowUp aria-hidden="true" /></button>
+      <button type="button" className="secondary-action icon-only-button" disabled={busy || index === count - 1} onClick={() => onMove(1)} aria-label={`Move ${singular} ${index + 1} later`} title="Move later"><ArrowDown aria-hidden="true" /></button>
       <button type="button" className="secondary-action" disabled={busy} onClick={onRemove}>Remove</button>
     </div>
   </section>;
